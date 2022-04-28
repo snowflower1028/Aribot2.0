@@ -12,6 +12,7 @@ class Bot(commands.Bot):
         self.owner_id = 341194400879083522
         self.initial_extensions = [
             'cogs.commands',
+            'cogs.searchers'
         ]
 
     async def setup_hook(self):
@@ -31,10 +32,10 @@ class Bot(commands.Bot):
     async def on_ready(self):
         print("Logged in as " + self.user.name)
         print("Discord.py version: " + discord.__version__)
+        print("----------------------------")
+        print("Online on {} servers\n".format(len(self.guilds)))
         await self.tree.sync(guild=discord.Object(667808218910556161))
 
 
 bot = Bot()
-
 bot.run(TOKEN)
-

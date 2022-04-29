@@ -14,11 +14,6 @@ COVID_API_KEY = unquote('***REMOVED***')
 MY_GUILD = discord.Object(id=667808218910556161)
 
 
-class CovidButton(discord.ui.Button):
-    def __init__(self):
-        self.url =
-
-
 class SearchCommands(commands.Cog):
     def __init__(self, bot: commands.bot) -> None:
         self.bot = bot
@@ -29,7 +24,10 @@ class SearchCommands(commands.Cog):
     async def google_image_seach(self, interaction: Interaction, content: str):
         try:
             service = build("customsearch", "v1", developerKey=GOOGLE_API_KEY)
-            res = service.cse().list(q=content, cx='88848cdb00483839c', num=10, searchType='image', safe='active').execute()['items']
+            res = service.cse().list(q=content,
+                                     cx='88848cdb00483839c',
+                                     num=10, searchType='image',
+                                     safe='active').execute()['items']
         except Exception as e:
             await interaction.response.send_message(f'이미지 검색에 실패하였습니다\n```{e}```')
             return
@@ -37,13 +35,13 @@ class SearchCommands(commands.Cog):
         num = 0
         max_page = len(res) - 1
 
-        def embed_setting(i):
-            e = discord.Embed()
-            e.add_field(name=res[i]['title'], value=f"[➡ 내용 보러가기]({res[i]['image']['contextLink']})")
-            e.set_image(url=res[i]['link'])
-            e.set_author(name=f"📷 {content}에 대한 이미지 검색 결과")
-            e.set_footer(text=f"{max_page}개 검색 결과 중 {num+1}번째")
-            return e
+        class ImageEmbed(discord.Embed):
+            def __init__(self, i):
+                super(ImageEmbed, self).__init__()
+                self.add_field(name=res[i]['title'], value=f"[➡ 내용 보러가기]({res[i]['image']['contextLink']})")
+                self.set_image(url=res[i]['link'])
+                self.set_author(name=f"📷 {content}에 대한 이미지 검색 결과")
+                self.set_footer(text=f"{max_page}개 검색 결과 중 {num+1}번째")
 
         def check(r, u):
             return msg.id == r.message.id and u != self.bot.user and r.emoji in ['➡', '⬅', '🇽'] and u == interaction.user
@@ -54,7 +52,7 @@ class SearchCommands(commands.Cog):
             elif not res:
                 raise Exception('검색 결과가 없습니다.')
 
-            embed = embed_setting(num)
+            embed = ImageEmbed(num)
             await interaction.response.send_message(embed=embed)
 
             msg = await interaction.original_message()
@@ -82,7 +80,7 @@ class SearchCommands(commands.Cog):
                     if reaction.emoji == '🇽':
                         await msg.delete()
                         return
-                    await msg.edit(embed=embed_setting(num))
+                    await msg.edit(embed=ImageEmbed(num))
         except Exception as e:
             embed = discord.Embed(title='이미지 검색에 실패하였습니다.', description='오류 발생\n```{}```'.format(e))
             await interaction.response.send_message(embed=embed)
@@ -190,9 +188,9 @@ class SearchCommands(commands.Cog):
             print(e)
             embed = discord.Embed(title="코로나19 데이터 다운로드 실패\n")
 
-        button = discord.ui.Button(label='질병관리청 정보센터', style=discord.ButtonStyle.url, url='http://ncov.mohw.go.kr/')
-
-        await interaction.response.send_message(embed=embed, view=button)
+        button = discord.ui.Button(style=discord.ButtonStyle.url, label='질병관리청 정보센터', url='http://ncov.mohw.go.kr/')
+        view = discord.ui.View().add_item(button)
+        await interaction.response.send_message(embed=embed, view=view)
 
 
 async def setup(bot: commands.Bot) -> None:

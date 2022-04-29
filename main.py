@@ -1,4 +1,4 @@
-import asyncio, aiohttp, discord, os
+import asyncio, aiohttp, discord
 from discord.ext import commands, tasks
 from discord import app_commands, Interaction, Intents
 
@@ -7,8 +7,8 @@ TOKEN = '***REMOVED***'
 
 class Bot(commands.Bot):
     def __init__(self):
-        super().__init__(command_prefix="!",
-                         intent=Intents)
+        super().__init__(command_prefix="테스트",
+                         intents=Intents.default())
         self.owner_id = 341194400879083522
         self.initial_extensions = [
             'cogs.commands',

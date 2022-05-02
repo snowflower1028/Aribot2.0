@@ -1,6 +1,7 @@
 import discord, datetime
 from discord import app_commands, Interaction
 from discord.ext import commands
+from for_beta import csv_update, csv_read
 
 
 class DefaultCommands(commands.Cog):
@@ -8,14 +9,16 @@ class DefaultCommands(commands.Cog):
         self.bot = bot
 
     @app_commands.command(name="안녕", description='안녕!')
-    @app_commands.guilds(discord.Object(id=667808218910556161))
+    # @app_commands.guilds(discord.Object(id=667808218910556161))
     async def hello_kor(self, interaction: Interaction) -> None:
-        await interaction.response.send_message(f"안녕, {interaction.user.nick}!")
+        csv_update('안녕')
+        await interaction.response.send_message(f"안녕, {interaction.user.name}!")
 
     @app_commands.command(name="프로필", description='유저의 프로필을 불러옵니다.')
-    @app_commands.guilds(discord.Object(id=667808218910556161))
+    # @app_commands.guilds(discord.Object(id=667808218910556161))
     @app_commands.describe(member='어떤 유저의 프로필을 보고 싶으신가요?')
     async def show_profile(self, interaction: Interaction, member: discord.Member) -> None:
+        csv_update('프로필')
         try:
             embed = discord.Embed(title=member.nick, description='{}'.format(member), color=0x1F75FE)
             embed.set_image(url=member.avatar)
@@ -34,6 +37,17 @@ class DefaultCommands(commands.Cog):
             await interaction.response.send_message(embed=embed)
         except Exception as e:
             print(e)
+
+    @app_commands.command(name='통계', description='현재 Slash Command의 사용 횟수 통계를 수집 중입니다.')
+    async def stat_load(self, interaction: Interaction) -> None:
+        csv_update('통계')
+        stat = csv_read()
+        temp = '```'
+        for row in stat:
+            temp += '{0:<8} |'.format(row) + '{}회\n'.format(stat[row])
+        temp += '```'
+        embed = discord.Embed(title='Slash Command 사용 통계', description=temp)
+        await interaction.response.send_message(embed=embed)
 
     @app_commands.command(name='reload')
     @app_commands.guilds(discord.Object(id=667808218910556161))

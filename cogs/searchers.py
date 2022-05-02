@@ -2,12 +2,14 @@ import requests
 import asyncio
 import csv
 from urllib.parse import unquote
+import lxml
 from bs4 import BeautifulSoup
 from googleapiclient.discovery import build
 import discord
 from datetime import datetime, timezone, timedelta
 from discord import app_commands, Interaction
 from discord.ext import commands
+from for_beta import csv_update
 
 GOOGLE_API_KEY = '***REMOVED***'
 COVID_API_KEY = unquote('***REMOVED***')
@@ -19,9 +21,10 @@ class SearchCommands(commands.Cog):
         self.bot = bot
 
     @app_commands.command(name="이미지", description='구글에서 이미지 검색 결과를 가져옵니다.')
-    @app_commands.guilds(MY_GUILD)
+    # @app_commands.guilds(MY_GUILD)
     @app_commands.describe(content='검색 할 내용을 입력하세요')
     async def google_image_seach(self, interaction: Interaction, content: str):
+        csv_update('이미지')
         try:
             service = build("customsearch", "v1", developerKey=GOOGLE_API_KEY)
             res = service.cse().list(q=content,
@@ -87,8 +90,9 @@ class SearchCommands(commands.Cog):
             return
 
     @app_commands.command(name='코로나19', description='공공데이터 포탈에서 최신 코로나19 확진자 정보를 불러옵니다.')
-    @app_commands.guilds(MY_GUILD)
+    # @app_commands.guilds(MY_GUILD)
     async def covid19search(self, interaction: Interaction):
+        csv_update('코로나19')
         today = datetime.now(tz=timezone(timedelta(hours=9)))
         search_start_date = (today - timedelta(days=7)).strftime('%Y%m%d')
         search_end_date = today.strftime('%Y%m%d')
@@ -115,13 +119,12 @@ class SearchCommands(commands.Cog):
                     corona_data[i].append(int(corona_data[i][1]) - int(corona_data[i + 1][1]))
                 del corona_data[-1]
 
-                f = open('coronadata.csv', 'w', encoding='utf-8', newline='')
-                wr = csv.writer(f)
+                with open('coronadata.csv', 'w', encoding='utf-8', newline='') as f:
+                    wr = csv.writer(f)
 
-                for row in corona_data:
-                    wr.writerow(row)
+                    for row in corona_data:
+                        wr.writerow(row)
 
-                f.close()
                 return True
             except Exception as e:
                 print(e)

@@ -34,7 +34,7 @@ class Bot(commands.Bot):
         print("Discord.py version: " + discord.__version__)
         print("----------------------------")
         print("Online on {} servers\n".format(len(self.guilds)))
-        await self.tree.sync(guild=discord.Object(667808218910556161))
+        await self.tree.sync()
 
 
 bot = Bot()

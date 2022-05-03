@@ -34,8 +34,15 @@ class Bot(commands.Bot):
         print("Discord.py version: " + discord.__version__)
         print("----------------------------")
         print("Online on {} servers\n".format(len(self.guilds)))
-        await self.tree.sync()
+        await self.tree.sync(guild=discord.Object(id=667808218910556161))
 
 
 bot = Bot()
+
+
+@bot.tree.context_menu(name='테스트', guild=discord.Object(id=667808218910556161))
+async def context_test(interaction: Interaction, message: discord.Message):
+    await interaction.response.send_message(f"Testing! {message}")
+
+
 bot.run(TOKEN)

@@ -9,13 +9,13 @@ class DefaultCommands(commands.Cog):
         self.bot = bot
 
     @app_commands.command(name="안녕", description='안녕!')
-    # @app_commands.guilds(discord.Object(id=667808218910556161))
+    @app_commands.guilds(discord.Object(id=667808218910556161))
     async def hello_kor(self, interaction: Interaction) -> None:
         csv_update('안녕')
         await interaction.response.send_message(f"안녕, {interaction.user.name}!")
 
     @app_commands.command(name="프로필", description='유저의 프로필을 불러옵니다.')
-    # @app_commands.guilds(discord.Object(id=667808218910556161))
+    @app_commands.guilds(discord.Object(id=667808218910556161))
     @app_commands.describe(member='어떤 유저의 프로필을 보고 싶으신가요?')
     async def show_profile(self, interaction: Interaction, member: discord.Member) -> None:
         csv_update('프로필')
@@ -39,6 +39,7 @@ class DefaultCommands(commands.Cog):
             print(e)
 
     @app_commands.command(name='통계', description='현재 Slash Command의 사용 횟수 통계를 수집 중입니다.')
+    @app_commands.guilds(discord.Object(id=667808218910556161))
     async def stat_load(self, interaction: Interaction) -> None:
         csv_update('통계')
         stat = csv_read()
@@ -55,6 +56,11 @@ class DefaultCommands(commands.Cog):
         async with self.bot:
             await self.bot.reload_extension(cog)
         await interaction.response.send_message("Reloaded extension")
+
+    @app_commands.context_menu(name='구글 번역')
+    @app_commands.guilds(discord.Object(id=667808218910556161))
+    async def google_translate_context(interaction: Interaction, message: discord.Message):
+        await interaction.response.send_message(f"이래도 작동하나? {message.content}")
 
 
 async def setup(bot: commands.Bot) -> None:

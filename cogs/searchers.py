@@ -20,7 +20,6 @@ class SearchCommands(commands.Cog):
         self.bot = bot
 
     @app_commands.command(name="이미지", description='구글에서 이미지 검색 결과를 가져옵니다.')
-    @app_commands.guilds(MY_GUILD)
     @app_commands.describe(content='검색 할 내용을 입력하세요')
     async def google_image_seach(self, interaction: Interaction, content: str):
         csv_update('이미지')  # 기능 사용 건수 1회 추가
@@ -94,7 +93,6 @@ class SearchCommands(commands.Cog):
             return
 
     @app_commands.command(name='코로나19', description='공공데이터 포탈에서 최신 코로나19 확진자 정보를 불러옵니다.')
-    @app_commands.guilds(MY_GUILD)
     async def covid19search(self, interaction: Interaction):
         csv_update('코로나19')  # 함수 사용 건수 통계에 1회 추가
         today = datetime.now(tz=timezone(timedelta(hours=9)))

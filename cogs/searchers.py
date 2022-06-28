@@ -23,21 +23,21 @@ class SearchCommands(commands.Cog):
     @app_commands.guilds(MY_GUILD)
     @app_commands.describe(content='검색 할 내용을 입력하세요')
     async def google_image_seach(self, interaction: Interaction, content: str):
-        csv_update('이미지')
+        csv_update('이미지')  # 기능 사용 건수 1회 추가
         try:
-            service = build("customsearch", "v1", developerKey=GOOGLE_API_KEY)
+            service = build("customsearch", "v1", developerKey=GOOGLE_API_KEY)  # 구글 이미지 서비스 키
             res = service.cse().list(q=content,
                                      cx='88848cdb00483839c',
                                      num=10, searchType='image',
-                                     safe='active').execute()['items']
+                                     safe='active').execute()['items']  # 검색한 결과는 리스트로 반환됨, 그 중 item 만 취함
         except Exception as e:
             await interaction.response.send_message(f'이미지 검색에 실패하였습니다\n```{e}```')
             return
 
-        num = 0
-        max_page = len(res) - 1
+        num = 0  # 현재 사용자에게 보여지는 검색 데이터를 가리키는 숫자
+        max_page = len(res) - 1  # 총 검색 건수에 대한 숫자, -1 한 이유는 리스트에 사용하기 위해서 0~max_page 가 검색 건 수
 
-        class ImageEmbed(discord.Embed):
+        class ImageEmbed(discord.Embed):  # 이미지 검색 결과 리스트 만들기 위한 클래스
             def __init__(self, i):
                 super(ImageEmbed, self).__init__()
                 self.add_field(name=res[i]['title'], value=f"[➡ 내용 보러가기]({res[i]['image']['contextLink']})")
@@ -45,34 +45,39 @@ class SearchCommands(commands.Cog):
                 self.set_author(name=f"📷 {content}에 대한 이미지 검색 결과")
                 self.set_footer(text=f"{max_page}개 검색 결과 중 {num+1}번째")
 
+        # 이모지가 추가되었을 때 추가된 이모지가 검색 결과에 달린건지, 검색한 사람이 단건지, 봇이 단게 아닌지, 세 개 중 하나인지 확인
         def check(r, u):
             return msg.id == r.message.id and u != self.bot.user and r.emoji in ['➡', '⬅', '🇽'] and u == interaction.user
 
         try:
-            if res is None:
+            if res is None:  # 검색 결과가 비어있을 때
                 raise Exception('검색 결과를 받아오는데 실패하였습니다.')
-            elif not res:
+            elif not res:  # 검색 결과가 비어있을 때 나는 왜 두 개로 만들었는가? 그건은 2021년의 나만이 안다.
                 raise Exception('검색 결과가 없습니다.')
 
             embed = ImageEmbed(num)
-            await interaction.response.send_message(embed=embed)
+            await interaction.response.send_message(embed=embed)  # 검색 결과 메세지로 보내기
 
-            msg = await interaction.original_message()
+            msg = await interaction.original_message()  # 봇이 보낸 그 메세지를 반환해서 지정
+            # 이미지 탐색 위한 이모지 세 개 추가
             await msg.add_reaction('🇽')
             await msg.add_reaction('⬅')
             await msg.add_reaction('➡')
 
             while True:
                 try:
+                    # 이모지 달리기를 기다린다...
                     reaction, user = await self.bot.wait_for('reaction_add', timeout=30.0, check=check)
-                except asyncio.TimeoutError:
+                except asyncio.TimeoutError:  # 30초 지나면 이모지 다 지우고 더 이상 살펴보지 않음
                     await msg.remove_reaction(emoji='🇽', member=self.bot.user)
                     await msg.remove_reaction(emoji='⬅', member=self.bot.user)
                     await msg.remove_reaction(emoji='➡', member=self.bot.user)
                     return
                 else:
+                    # 이모지가 달리면 그 사람일 때 우선 이모지 지움
                     if user != self.bot.user:
                         await msg.remove_reaction(emoji=reaction.emoji, member=user)
+                    # 그리고 입력된 이모지에 따라서 num을 조작하고 (max_page면 그냥 넘어감, x면 지워버림)
                     if reaction.emoji == '➡':
                         if num != max_page:
                             num += 1
@@ -82,7 +87,7 @@ class SearchCommands(commands.Cog):
                     if reaction.emoji == '🇽':
                         await msg.delete()
                         return
-                    await msg.edit(embed=ImageEmbed(num))
+                    await msg.edit(embed=ImageEmbed(num))  # 바뀐 num에 해당하는 결과를 다시 출력, 메세지 수정
         except Exception as e:
             embed = discord.Embed(title='이미지 검색에 실패하였습니다.', description='오류 발생\n```{}```'.format(e))
             await interaction.response.send_message(embed=embed)
@@ -91,11 +96,12 @@ class SearchCommands(commands.Cog):
     @app_commands.command(name='코로나19', description='공공데이터 포탈에서 최신 코로나19 확진자 정보를 불러옵니다.')
     @app_commands.guilds(MY_GUILD)
     async def covid19search(self, interaction: Interaction):
-        csv_update('코로나19')
+        csv_update('코로나19')  # 함수 사용 건수 통계에 1회 추가
         today = datetime.now(tz=timezone(timedelta(hours=9)))
         search_start_date = (today - timedelta(days=7)).strftime('%Y%m%d')
         search_end_date = today.strftime('%Y%m%d')
 
+        # 공공 데이터 포탈에서 코로나19 데이터 받아오는 함수, start_date: 검색 시작하는 날 (7일 전), end_date: 검색 마지막 날 (오늘)
         def corona_parser(start_date, end_date):
             url = 'http://openapi.data.go.kr/openapi/service/rest/Covid19/getCovid19InfStateJson'
             params = {'serviceKey': COVID_API_KEY,
@@ -107,20 +113,22 @@ class SearchCommands(commands.Cog):
 
             try:
                 req = requests.get(url, params=params)
-                soup = BeautifulSoup(req.content, "html.parser")
-                corona_data = []
+                soup = BeautifulSoup(req.content, "html.parser")  # xml 파서는 왜 쓰면 오류가 날까?
 
-                for i in soup.find_all('item'):
+                corona_data = []  # 받아온 데이터를 넣어둘 빈 리스트, 아래 for문에서 채워짐
+                for i in soup.find_all('item'):  # xml의 모든 item은 7개 (7일 검색했으므로, 가끔 6개 날아옴 (새벽에))
                     corona_data.append(
                         [i.find('statedt').string, i.find('decidecnt').string, i.find('deathcnt').string])
+                    # statedt: 해당 날짜, decidecnt: 누적 확진 건수, deathcnt: 누적 사망 건수
 
+                # 총 7일의 누적 확진 건 수 이므로, 매일 신규 확진자수를 구하기 위해 하루와 그 다음 날의 누적 확진건수 차를 구함
                 for i in range(len(corona_data) - 1):
+                    # 해당 날짜에 해당하는 부분에 신규 확진건수 계산하여 append
                     corona_data[i].append(int(corona_data[i][1]) - int(corona_data[i + 1][1]))
-                del corona_data[-1]
+                del corona_data[-1]  # 마지막 데이터는 의미 없으므로 제거
 
-                with open('coronadata.csv', 'w', encoding='utf-8', newline='') as f:
+                with open('coronadata.csv', 'w', encoding='utf-8', newline='') as f:  # csv 파일에 데이터 새로 입력 후 저장
                     wr = csv.writer(f)
-
                     for row in corona_data:
                         wr.writerow(row)
 
@@ -130,6 +138,7 @@ class SearchCommands(commands.Cog):
                 return False
 
         def corona_data_csv_reader():
+            # csv 읽어오는 것을 시도, 만약 없다면 파싱 실행하여 csv 파일 만들고 시작
             try:
                 corona_data_csv_read = open('coronadata.csv', 'r', encoding='UTF-8')
             except FileNotFoundError:
@@ -140,14 +149,14 @@ class SearchCommands(commands.Cog):
 
             corona_data_table_temp = []
 
-            for line in corona_data_csv:
+            for line in corona_data_csv:  # 받아온 데이터를 리스트에 기록
                 corona_data_table_temp.append(line)
 
             corona_data_csv_read.close()
             print('COVID-19 data successfully read')
-            return corona_data_table_temp
+            return corona_data_table_temp  # 데이터 담은 리스트 반환
 
-        def embed_maker():
+        def embed_maker():  # 출력할 embed 만드는 함수, Class 로 대체할 수 있지 않을까?
             today_description = '{}년 {}월 {}일 기준 확진자 데이터'.format(corona_data_table[0][0][:4],
                                                                 corona_data_table[0][0][4:6],
                                                                 corona_data_table[0][0][6:])
@@ -172,28 +181,31 @@ class SearchCommands(commands.Cog):
         corona_data_table = corona_data_csv_reader()
 
         try:
-            if corona_data_table[0][0] == str(search_end_date):
+            # 받아온 데이터의 가장 최신 날짜가 오늘의 날짜와 같은지 확인
+            if corona_data_table[0][0] == str(search_end_date):  # 맞다면 바로 데이터로 embed 제작
                 embed = embed_maker()
             else:
-                print("코로나19 데이터와 현재 날짜가 일치하지 않음.\n")
+                print("코로나19 데이터와 현재 날짜가 일치하지 않음.\n")  # 다르면 새로운 데이터 받아오기 시도
                 corona_parser(search_start_date, search_end_date)
                 corona_data_table = corona_data_csv_reader()
                 embed = embed_maker()
 
-        except IndexError:
+        except IndexError:  # 받아온 데이터가 비어서 오류 발생할 경우 새 데이터 받아오기 시도
             print("코로나19 데이터가 존재하지 않음\n")
             corona_parser(search_start_date, search_end_date)
             corona_data_table = corona_data_csv_reader()
             embed = embed_maker()
 
-        except Exception as e:
+        except Exception as e:  # 그래도 실패할 경우 그냥 포기
             print(e)
             embed = discord.Embed(title="코로나19 데이터 다운로드 실패\n")
 
+        # 질병관리청 바로가기 버튼을 채팅에 보내주기 위해 버튼 정의 후 view 만들어서 추가
         button = discord.ui.Button(style=discord.ButtonStyle.url, label='질병관리청 정보센터', url='http://ncov.mohw.go.kr/')
         view = discord.ui.View().add_item(button)
         await interaction.response.send_message(embed=embed, view=view)
 
 
+# Function to add cogs to bot command tree
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(SearchCommands(bot))

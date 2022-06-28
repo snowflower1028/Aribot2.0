@@ -3,6 +3,7 @@ from discord.ext import commands, tasks
 from discord import app_commands, Interaction, Intents
 
 TOKEN = '***REMOVED***'
+MY_GUILD = discord.Object(id=667808218910556161)
 
 
 class Bot(commands.Bot):
@@ -34,15 +35,10 @@ class Bot(commands.Bot):
         print("Discord.py version: " + discord.__version__)
         print("----------------------------")
         print("Online on {} servers\n".format(len(self.guilds)))
-        await self.tree.sync(guild=discord.Object(id=667808218910556161))
+        await self.tree.sync(guild=MY_GUILD)
 
 
 bot = Bot()
-
-
-@bot.tree.context_menu(name='테스트', guild=discord.Object(id=667808218910556161))
-async def context_test(interaction: Interaction, message: discord.Message):
-    await interaction.response.send_message(f"Testing! {message}")
 
 
 bot.run(TOKEN)

@@ -8,7 +8,6 @@ import discord
 from datetime import datetime, timezone, timedelta
 from discord import app_commands, Interaction
 from discord.ext import commands
-from for_beta import csv_update
 
 GOOGLE_API_KEY = '***REMOVED***'
 COVID_API_KEY = unquote('***REMOVED***')
@@ -22,7 +21,6 @@ class SearchCommands(commands.Cog):
     @app_commands.command(name="이미지", description='구글에서 이미지 검색 결과를 가져옵니다.')
     @app_commands.describe(content='검색 할 내용을 입력하세요')
     async def google_image_seach(self, interaction: Interaction, content: str):
-        csv_update('이미지')  # 기능 사용 건수 1회 추가
         try:
             service = build("customsearch", "v1", developerKey=GOOGLE_API_KEY)  # 구글 이미지 서비스 키
             res = service.cse().list(q=content,
@@ -94,7 +92,6 @@ class SearchCommands(commands.Cog):
 
     @app_commands.command(name='코로나19', description='공공데이터 포탈에서 최신 코로나19 확진자 정보를 불러옵니다.')
     async def covid19search(self, interaction: Interaction):
-        csv_update('코로나19')  # 함수 사용 건수 통계에 1회 추가
         today = datetime.now(tz=timezone(timedelta(hours=9)))
         search_start_date = (today - timedelta(days=7)).strftime('%Y%m%d')
         search_end_date = today.strftime('%Y%m%d')

@@ -1,6 +1,7 @@
 import asyncio, aiohttp, discord
 from discord.ext import commands, tasks
 from discord import app_commands, Interaction, Intents
+#  from keep_alive import keep_alive
 
 TOKEN = '***REMOVED***'
 MY_GUILD = discord.Object(id=667808218910556161)

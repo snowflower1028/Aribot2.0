@@ -36,12 +36,6 @@ class DefaultCommands(commands.Cog):
         except Exception as e:
             print(e)
 
-    @app_commands.command(name='reload')
-    async def reload_cog_function(self, interaction: Interaction, cog: str) -> None:
-        async with self.bot:
-            await self.bot.reload_extension(cog)
-        await interaction.response.send_message("Reloaded extension")
-
 
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(DefaultCommands(bot))

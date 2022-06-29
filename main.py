@@ -9,7 +9,7 @@ MY_GUILD = discord.Object(id=667808218910556161)
 
 class Bot(commands.Bot):
     def __init__(self):
-        super().__init__(command_prefix="테스트",
+        super().__init__(command_prefix="아리야",
                          intents=Intents.default())
         self.owner_id = 341194400879083522
         self.initial_extensions = [
@@ -36,7 +36,6 @@ class Bot(commands.Bot):
         print("Discord.py version: " + discord.__version__)
         print("----------------------------")
         print("Online on {} servers\n".format(len(self.guilds)))
-        await self.tree.sync(guild=MY_GUILD)
 
 
 bot = Bot()

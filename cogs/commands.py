@@ -59,19 +59,24 @@ class DefaultCommands(commands.Cog):
                 self.max_number = max_number
                 self.number = 0
                 self.who_pressed = ''
+                self.who_pressed_list = []
                 super(ButtonPaginator, self).__init__(timeout=30)
 
             @discord.ui.button(label='저요!', style=discord.ButtonStyle.blurple, disabled=False)
-            async def press_this_button(self, interaction: Interaction, button: discord.ui.Button):
+            async def press_this_button(self, interaction: Interaction, button: discord.ui.Button) -> None:
                 self.number += 1
-                self.who_pressed += f'{str(self.number)}. {interaction.user.mention}'
-                if self.number >= self.max_number:
-                    button.disabled = True
-                    button.label = "모집 종료!"
+                if interaction.user.id in self.who_pressed_list:
+                    await interaction.response.send_message("😢 한 번만 참여할 수 있습니다.", ephemeral=True)
                 else:
-                    self.who_pressed += '\n'
-                self.embed = DisplayEmbed(self.number, self.who_pressed)
-                await interaction.response.edit_message(embed=self.embed, view=self)
+                    self.who_pressed += f'{str(self.number)}. {interaction.user.mention}'
+                    self.who_pressed_list.append(interaction.user.id)
+                    if self.number >= self.max_number:
+                        button.disabled = True
+                        button.label = "모집 종료!"
+                    else:
+                        self.who_pressed += '\n'
+                    self.embed = DisplayEmbed(self.number, self.who_pressed)
+                    await interaction.response.edit_message(embed=self.embed, view=self)
 
         init_embed = DisplayEmbed(0, '아직 아무도 누르지 않았어요')
         await interaction.response.send_message(view=ButtonPaginator(how_many), embed=init_embed)

@@ -61,6 +61,8 @@ class DefaultCommands(commands.Cog):
                 self.number = 0
                 self.who_pressed = ''
                 self.who_pressed_list = []
+                self.embed = DisplayEmbed(0, '아직 아무도 누르지 않았어요')
+                self.response = None
                 super(ButtonPaginator, self).__init__(timeout=30)
 
             @discord.ui.button(label='저요!', style=discord.ButtonStyle.blurple, disabled=False)
@@ -74,13 +76,25 @@ class DefaultCommands(commands.Cog):
                     if self.number >= self.max_number:
                         button.disabled = True
                         button.label = "모집 종료!"
+                        button.style = discord.ButtonStyle.grey
+                        self.stop()
                     else:
                         self.who_pressed += '\n'
                     self.embed = DisplayEmbed(self.number, self.who_pressed)
                     await interaction.response.edit_message(embed=self.embed, view=self)
 
-        init_embed = DisplayEmbed(0, '아직 아무도 누르지 않았어요')
-        await interaction.response.send_message(view=ButtonPaginator(how_many), embed=init_embed)
+            async def on_timeout(self) -> None:
+                for child in self.children:
+                    child.disabled = True
+                    child.label = "모집종료"
+                    child.style = discord.ButtonStyle.grey
+                await self.response.edit(view=self)
+
+        button_view = ButtonPaginator(how_many)
+        await interaction.response.send_message(view=button_view, embed=button_view.embed)
+        button_view.response = await interaction.original_message()
+        await button_view.wait()
+        return
 
 
 async def setup(bot: commands.Bot) -> None:

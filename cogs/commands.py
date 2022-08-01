@@ -104,11 +104,14 @@ class DefaultCommands(commands.Cog):
     @app_commands.describe(user_input='요소들 사이는 쉼표로 구분하세요.')
     async def ari_selection(self, interaction: Interaction, *, user_input: str) -> None:
         temp = user_input.split(',')
-        for i in temp:
-            i.strip()
+        for i, j in enumerate(temp):
+            temp[i] = j.strip()
         for i in ['자살', '죽기', '자살하기', '자살한다']:  # 부정적 문구 추가된 경우 전부 삭제해버림
             while i in temp:
                 temp.remove(i)
+
+        if not temp:
+            temp = ['❤']
 
         class SelectionEmbed(discord.Embed):
             def __init__(self):

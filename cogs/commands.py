@@ -50,8 +50,8 @@ class DefaultCommands(commands.Cog):
         class DisplayEmbed(discord.Embed):
             def __init__(self, i, member_list):
                 super(DisplayEmbed, self).__init__()
-                self.title = f"{interaction.user.mention}님이 선착순 {how_many}명을 모집합니다!"
-                self.description = f"{reason}\n{how_many - i}명 남음"
+                self.title = f"{interaction.user.display_name}님이 선착순 {how_many}명을 모집합니다!"
+                self.description = f"{reason}\n`{how_many - i}명 남음`"
                 self.add_field(name="당첨자", value=member_list)
                 self.color = 0x00FF00
 

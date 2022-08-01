@@ -45,11 +45,12 @@ class DefaultCommands(commands.Cog):
             await interaction.response.send_message(f"***오류 발생!***\n```{type(e).__name__} - {e}```")
 
     @app_commands.command(name="선착순", description="30초 이내에 버튼을 누른 선착순 N명을 표시합니다.")
+    @app_commands.describe(how_many='몇 명을 모집하고 싶으신가요?', reason='무엇을 위해 모집하나요?')
     async def who_comes_first(self, interaction: Interaction, how_many: int, reason: str) -> None:
         class DisplayEmbed(discord.Embed):
             def __init__(self, i, member_list):
                 super(DisplayEmbed, self).__init__()
-                self.title = f"{interaction.user.display_name}이 선착순 {how_many}명을 모집합니다!"
+                self.title = f"{interaction.user.mention}님이 선착순 {how_many}명을 모집합니다!"
                 self.description = f"{reason}\n{how_many - i}명 남음"
                 self.add_field(name="당첨자", value=member_list)
                 self.color = 0x00FF00

@@ -28,7 +28,7 @@ class SearchCommands(commands.Cog):
                                      num=10, searchType='image',
                                      safe='active').execute()['items']  # 검색한 결과는 리스트로 반환됨, 그 중 item 만 취함
         except Exception as e:
-            await interaction.response.send_message(f'이미지 검색에 실패하였습니다\n```{e}```')
+            await interaction.response.send_message(f'이미지 검색에 실패하였습니다\n```{type(e).__name__} - {e}```')
             return
 
         num = 0  # 현재 사용자에게 보여지는 검색 데이터를 가리키는 숫자
@@ -40,7 +40,7 @@ class SearchCommands(commands.Cog):
                 self.add_field(name=res[i]['title'], value=f"[➡ 내용 보러가기]({res[i]['image']['contextLink']})")
                 self.set_image(url=res[i]['link'])
                 self.set_author(name=f"📷 {content}에 대한 이미지 검색 결과")
-                self.set_footer(text=f"{max_page}개 검색 결과 중 {num+1}번째")
+                self.set_footer(text=f"{max_page+1}개 검색 결과 중 {num+1}번째")
 
         # 이모지가 추가되었을 때 추가된 이모지가 검색 결과에 달린건지, 검색한 사람이 단건지, 봇이 단게 아닌지, 세 개 중 하나인지 확인
         def check(r, u):
@@ -86,7 +86,7 @@ class SearchCommands(commands.Cog):
                         return
                     await msg.edit(embed=ImageEmbed(num))  # 바뀐 num에 해당하는 결과를 다시 출력, 메세지 수정
         except Exception as e:
-            embed = discord.Embed(title='이미지 검색에 실패하였습니다.', description='오류 발생\n```{}```'.format(e))
+            embed = discord.Embed(title='이미지 표시에 실패하였습니다.', description=f'오류 발생\n```{type(e).__name__} - {e}```')
             await interaction.response.send_message(embed=embed)
             return
 

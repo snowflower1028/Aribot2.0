@@ -1,4 +1,4 @@
-import asyncio, aiohttp, discord
+import asyncio, aiohttp, discord, logging
 from typing import Optional, Literal
 from discord.ext import commands, tasks
 from discord import app_commands, Interaction, Intents
@@ -6,6 +6,14 @@ from discord import app_commands, Interaction, Intents
 
 TOKEN = '***REMOVED***'
 MY_GUILD = discord.Object(id=667808218910556161)
+
+# 로거 설정
+logger = logging.getLogger(__name__)
+logger.setLevel(level=logging.INFO)
+formatter = logging.Formatter('[%(asctime)s][%(levelname)s|%(filename)s:%(lineno)s] >> %(message)s')
+ch = logging.StreamHandler()
+ch.setFormatter(formatter)
+logger.addHandler(ch)
 
 
 class Bot(commands.Bot):
@@ -30,7 +38,7 @@ class Bot(commands.Bot):
 
     @tasks.loop(minutes=10)
     async def background_task(self):
-        print('Running background task...')
+        logger.info('Running background task...')
 
     async def on_ready(self):
         print("Logged in as " + self.user.name)
@@ -39,15 +47,11 @@ class Bot(commands.Bot):
         print("Online on {} servers\n".format(len(self.guilds)))
         await self.tree.sync()
 
-
-bot = Bot()
-
-
-@bot.command()
-@commands.guild_only()
-async def sync(ctx: commands.Context, guilds: commands.Greedy[discord.Object], spec: Optional[Literal["~", "*", "^"]] = None) -> None:
-    temp = await bot.is_owner(ctx.author)
-    if temp:
+    @commands.command(name='동기화', hidden=True)
+    @commands.is_owner()
+    @commands.guild_only()
+    async def sync(self, ctx: commands.Context, guilds: commands.Greedy[discord.Object],
+                   spec: Optional[Literal["~", "*", "^"]] = None) -> None:
         if not guilds:
             if spec == "~":
                 synced = await ctx.bot.tree.sync(guild=ctx.guild)
@@ -64,6 +68,7 @@ async def sync(ctx: commands.Context, guilds: commands.Greedy[discord.Object], s
             await ctx.send(
                 f"Synced {len(synced)} commands {'globally' if spec is None else 'to the current guild.'}"
             )
+            logger.info(f"Synced {len(synced)} commands {'globally' if spec is None else 'to the guild.'}")
             return
 
         ret = 0
@@ -76,8 +81,21 @@ async def sync(ctx: commands.Context, guilds: commands.Greedy[discord.Object], s
                 ret += 1
 
         await ctx.send(f"Synced the tree to {ret}/{len(guilds)}.")
-    else:
-        return
+
+    @commands.command(name='리로드', hidden=True)
+    @commands.is_owner()
+    @commands.guild_only()
+    async def cog_reload(self, ctx, *, cog: str):
+        try:
+            await self.unload_extension(f"cogs.{cog}")
+            await self.load_extension(f"cogs.{cog}")
+        except Exception as e:
+            await ctx.send(f"**로딩 중 오류 발생**\n```{type(e).__name__} - {e}```")
+            logger.warning(f"Cog reloading failed: {type(e).__name__} - {e}")
+        else:
+            await ctx.send(f"**Cog 리로드 성공**")
+            logger.info(f"Cog reloaded successfully: cogs.{cog} has been reloaded")
 
 
+bot = Bot()
 bot.run(TOKEN)

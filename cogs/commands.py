@@ -1,6 +1,7 @@
 import discord
 import datetime
 import logging
+import random
 from discord import app_commands, Interaction
 from discord.ext import commands
 
@@ -40,6 +41,7 @@ class DefaultCommands(commands.Cog):
             embed.add_field(name='{} 참가'.format(interaction.guild.name), value=temp, inline=True)
 
             await interaction.response.send_message(embed=embed)
+            return
         except Exception as e:
             logger.error(f"{type(e).__name__} - {e}")
             await interaction.response.send_message(f"***오류 발생!***\n```{type(e).__name__} - {e}```")
@@ -94,6 +96,26 @@ class DefaultCommands(commands.Cog):
         await interaction.response.send_message(view=button_view, embed=button_view.embed)
         button_view.response = await interaction.original_message()
         await button_view.wait()
+        return
+
+    @app_commands.command(name='골라줘', description='쉼표로 구분된 선택지 중 하나를 아리가 골라줍니다.')
+    @app_commands.describe(user_input='요소들 사이는 쉼표로 구분하세요.')
+    async def ari_selection(self, interaction: Interaction, *, user_input: str) -> None:
+        temp = user_input.split(',')
+        for i in ['자살', '죽기']:
+            if i in temp:
+                temp.remove(i)
+
+        class SelectionEmbed(discord.Embed):
+            def __init__(self):
+                super(SelectionEmbed, self).__init__()
+                self.title = f"{random.choice(temp)}"
+                self.color = 0x0000FF
+                self.set_author(name=f"🎲 {interaction.user.display_name}님 대신 골라드립니다.")
+                self.add_field(name="다음 선택지들 중 선택됨", value='\n'.join(str(s) for s in temp))
+
+        embed = SelectionEmbed()
+        await interaction.response.send_message(embed=embed)
         return
 
 

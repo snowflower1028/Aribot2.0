@@ -49,6 +49,7 @@ class DefaultCommands(commands.Cog):
     @app_commands.command(name="선착순", description="30초 이내에 버튼을 누른 선착순 N명을 표시합니다.")
     @app_commands.describe(how_many='몇 명을 모집하고 싶으신가요?', reason='무엇을 위해 모집하나요?')
     async def who_comes_first(self, interaction: Interaction, how_many: int, reason: str) -> None:
+        # 임베드 생성, 현재 인원과 확인 누른 명단을 입력받음.
         class DisplayEmbed(discord.Embed):
             def __init__(self, i, member_list):
                 super(DisplayEmbed, self).__init__()
@@ -57,52 +58,55 @@ class DefaultCommands(commands.Cog):
                 self.add_field(name="당첨자", value=member_list)
                 self.color = 0x00FF00
 
+        # 버튼 포함된 뷰 생성, 최대 몇 명 까지인지 입력 받음.
         class ButtonPaginator(discord.ui.View):
             def __init__(self, max_number):
                 self.max_number = max_number
-                self.number = 0
-                self.who_pressed = ''
-                self.who_pressed_list = []
-                self.embed = DisplayEmbed(0, '아직 아무도 누르지 않았어요')
-                self.response = None
+                self.number = 0  # 현재 누른 사람의 수
+                self.who_pressed = ''  # 현재 누른 사람(닉네임)의 명단을 저장할 문자열
+                self.who_pressed_list = []  # 현재 누른 사람(id)의 명단을 저장할 리스트 (중복 확인하기 위한 용도)
+                self.embed = DisplayEmbed(0, '아직 아무도 누르지 않았어요')  # 처음에는 아무도 누르지 않았다고 표시
+                self.response = None  # 타임아웃 된 이후에 작동하게 하기 위한 인스턴스
                 super(ButtonPaginator, self).__init__(timeout=30)
 
-            @discord.ui.button(label='저요!', style=discord.ButtonStyle.blurple, disabled=False)
+            @discord.ui.button(label='저요!', style=discord.ButtonStyle.blurple, disabled=False)  # 버튼 생성
             async def press_this_button(self, interaction: Interaction, button: discord.ui.Button) -> None:
-                self.number += 1
-                if interaction.user.id in self.who_pressed_list:
+                self.number += 1  # 버튼 눌리면 누른 사람 수 증가
+                if interaction.user.id in self.who_pressed_list:  # 만약 누른 사람이 누른 적 있다면 경고 출력
                     await interaction.response.send_message("😢 한 번만 참여할 수 있습니다.", ephemeral=True)
-                else:
+                else:  # 아니라면 문자열과 명단에 각 닉네임과 id를 저장
                     self.who_pressed += f'{str(self.number)}. {interaction.user.mention}'
                     self.who_pressed_list.append(interaction.user.id)
-                    if self.number >= self.max_number:
+                    if self.number >= self.max_number:  # 만약 이 사람 포함해서 최대 인원 넘으면 버튼 비활성화 후 중단
                         button.disabled = True
                         button.label = "모집 종료!"
                         button.style = discord.ButtonStyle.grey
                         self.stop()
-                    else:
+                    else:  # 최대 인원 아래라면 문자열 마지막에 줄바꿈 추가
                         self.who_pressed += '\n'
-                    self.embed = DisplayEmbed(self.number, self.who_pressed)
-                    await interaction.response.edit_message(embed=self.embed, view=self)
+                    self.embed = DisplayEmbed(self.number, self.who_pressed)  # 임베드를 현재 명단으로 내용 바꾼 것으로 바꿈
+                    await interaction.response.edit_message(embed=self.embed, view=self)  # 버튼 및 임베드 변경 내용 최신화
 
-            async def on_timeout(self) -> None:
-                for child in self.children:
+            async def on_timeout(self) -> None:  # 타임 아웃 된 경우 실행됨
+                for child in self.children:  # 모든 버튼에 대해서 다음 실행 (셀렉션 메뉴 만들 때도 똑같다고 함)
                     child.disabled = True
                     child.label = "모집종료"
                     child.style = discord.ButtonStyle.grey
-                await self.response.edit(view=self)
+                await self.response.edit(view=self)  # 바꾼 내역에 대해서 내용 최신화
 
         button_view = ButtonPaginator(how_many)
         await interaction.response.send_message(view=button_view, embed=button_view.embed)
-        button_view.response = await interaction.original_message()
-        await button_view.wait()
+        button_view.response = await interaction.original_message()  # 타임아웃 시 기능 추가하기 위해서 해당 줄 삽입
+        await button_view.wait()  # 타임아웃 되거나 인원 다 찼으면 함수 종료함
         return
 
     @app_commands.command(name='골라줘', description='쉼표로 구분된 선택지 중 하나를 아리가 골라줍니다.')
     @app_commands.describe(user_input='요소들 사이는 쉼표로 구분하세요.')
     async def ari_selection(self, interaction: Interaction, *, user_input: str) -> None:
         temp = user_input.split(',')
-        for i in ['자살', '죽기', '자살하기', '자살한다']:
+        for i in temp:
+            i.strip()
+        for i in ['자살', '죽기', '자살하기', '자살한다']:  # 부정적 문구 추가된 경우 전부 삭제해버림
             while i in temp:
                 temp.remove(i)
 

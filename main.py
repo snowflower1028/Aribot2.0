@@ -21,7 +21,7 @@ class Bot(commands.Bot):
         super().__init__(command_prefix=commands.when_mentioned_or('아리야 '),
                          intents=Intents.default())
         self.owner_id = 341194400879083522
-        self.help_command = False
+        self.help_command = None
         self.initial_extensions = [
             'cogs.commands',
             'cogs.searchers'

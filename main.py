@@ -1,10 +1,10 @@
-import asyncio, aiohttp, discord, logging
+import asyncio, aiohttp, discord, logging, os
 from typing import Optional, Literal
 from discord.ext import commands, tasks
 from discord import app_commands, Interaction, Intents
 #  from keep_alive import keep_alive
 
-TOKEN = '***REMOVED***'
+TOKEN = os.environ['TOKEN']
 MY_GUILD = discord.Object(id=667808218910556161)
 
 # 로거 설정
@@ -21,6 +21,7 @@ class Bot(commands.Bot):
         super().__init__(command_prefix=commands.when_mentioned_or('아리야 '),
                          intents=Intents.default())
         self.owner_id = 341194400879083522
+        self.help_command = False
         self.initial_extensions = [
             'cogs.commands',
             'cogs.searchers'

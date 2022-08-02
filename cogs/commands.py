@@ -1,7 +1,7 @@
 import discord
-import datetime
 import logging
 import random
+from datetime import datetime, timezone, timedelta
 from discord import app_commands, Interaction
 from discord.ext import commands
 
@@ -20,7 +20,17 @@ class DefaultCommands(commands.Cog):
 
     @app_commands.command(name="안녕", description='안녕!')
     async def hello_kor(self, interaction: Interaction) -> None:
-        await interaction.response.send_message(f"안녕, {interaction.user.name}")
+        server_time = datetime.now(timezone.utc)
+        await interaction.response.send_message(f"안녕, {interaction.user.display_name}!\n"
+                                                f"`API 레이턴시 {round(self.bot.latency * 1000)}ms, "
+                                                f"Gateway 레이턴시 [측정중]sec`")
+        message_sent = await interaction.original_message()
+        ping = server_time - message_sent.created_at
+        print(ping.microseconds)
+        await message_sent.edit(content=f"안녕, {interaction.user.display_name}!\n"
+                                        f"`Gateway 레이턴시 {round(self.bot.latency * 1000)}ms, "
+                                        f"API 레이턴시 {ping.seconds}sec {str(ping.microseconds)[:3]}ms`")
+        return
 
     @app_commands.command(name="프로필", description='유저의 프로필을 불러옵니다.')
     @app_commands.describe(member='어떤 유저의 프로필을 보고 싶으신가요?')
@@ -28,7 +38,7 @@ class DefaultCommands(commands.Cog):
         try:
             embed = discord.Embed(title=member.nick, description='{}'.format(member), color=0x1F75FE)
             embed.set_image(url=member.avatar)
-            today = discord.utils.utcnow() - datetime.timedelta(hours=9)  # 오늘 날짜
+            today = discord.utils.utcnow() - timedelta(hours=9)  # 오늘 날짜
 
             birth_day = member.created_at  # 계정 생성일
             days_from_create = today - birth_day
@@ -92,7 +102,7 @@ class DefaultCommands(commands.Cog):
                     child.disabled = True
                     child.label = "모집종료"
                     child.style = discord.ButtonStyle.grey
-                await self.response.edit(view=self)  # 바꾼 내역에 대해서 내용 최신화
+                await self.response.edit(view=self)  # 바꾼 내역으로 내용 최신화
 
         button_view = ButtonPaginator(how_many)
         await interaction.response.send_message(view=button_view, embed=button_view.embed)
@@ -104,6 +114,7 @@ class DefaultCommands(commands.Cog):
     @app_commands.describe(user_input='요소들 사이는 쉼표로 구분하세요.')
     async def ari_selection(self, interaction: Interaction, *, user_input: str) -> None:
         temp = user_input.split(',')
+
         for i, j in enumerate(temp):
             temp[i] = j.strip()
         for i in ['자살', '죽기', '자살하기', '자살한다']:  # 부정적 문구 추가된 경우 전부 삭제해버림

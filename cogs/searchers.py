@@ -108,13 +108,13 @@ class SearchCommands(commands.Cog):
 
             try:
                 req = requests.get(url, params=params)
-                soup = BeautifulSoup(req.content, "html.parser")  # xml 파서는 왜 쓰면 오류가 날까?
+                soup = BeautifulSoup(req.content, "lxml-xml")  # xml 파서는 왜 쓰면 오류가 날까?
 
                 corona_data = []  # 받아온 데이터를 넣어둘 빈 리스트, 아래 for문에서 채워짐
                 for i in soup.find_all('item'):  # xml의 모든 item은 7개 (7일 검색했으므로, 가끔 6개 날아옴 (새벽에))
                     corona_data.append(
-                        [i.find('statedt').string, i.find('decidecnt').string, i.find('deathcnt').string])
-                    # statedt: 해당 날짜, decidecnt: 누적 확진 건수, deathcnt: 누적 사망 건수
+                        [i.find('stateDt').string, i.find('decideCnt').string, i.find('deathCnt').string])
+                    # statEdt: 해당 날짜, decideCnt: 누적 확진 건수, deathCnt: 누적 사망 건수
 
                 # 총 7일의 누적 확진 건 수 이므로, 매일 신규 확진자수를 구하기 위해 하루와 그 다음 날의 누적 확진건수 차를 구함
                 for i in range(len(corona_data) - 1):
@@ -129,7 +129,7 @@ class SearchCommands(commands.Cog):
 
                 return True
             except Exception as e:
-                print(e)
+                print(f"{type(e).__name__} - {e}")
                 return False
 
         def corona_data_csv_reader():

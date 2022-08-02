@@ -25,7 +25,7 @@ class DefaultCommands(commands.Cog):
                                                 f"`API 레이턴시 {round(self.bot.latency * 1000)}ms, "
                                                 f"Gateway 레이턴시 [측정중]sec`")
         message_sent = await interaction.original_message()
-        ping = server_time - message_sent.created_at
+        ping = message_sent.created_at - server_time
         print(ping.microseconds)
         await message_sent.edit(content=f"안녕, {interaction.user.display_name}!\n"
                                         f"`Gateway 레이턴시 {round(self.bot.latency * 1000)}ms, "

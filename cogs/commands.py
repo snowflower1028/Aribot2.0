@@ -136,6 +136,25 @@ class DefaultCommands(commands.Cog):
         await interaction.response.send_message(embed=embed)
         return
 
+    @app_commands.command(name='투표', description='투표를 생성합니다.')
+    async def vote(self, interaction: Interaction, how_many: int):
+        class VoteItem(discord.ui.Modal, title='투표항목'):
+            def __init__(self, number_of_items: int):
+                super().__init__()
+                self.vote_items = []
+                for i in range(1, number_of_items + 1):
+                    self.vote_items.append(discord.ui.TextInput(label=f"항목 {i}", placeholder='투표 항목을 입력하세요..'))
+
+            items = self.vote_items
+
+            async def on_submit(self, interaction: Interaction) -> None:
+                await interaction.response.send_message("성공")
+
+            async def on_error(self, interaction: Interaction, error: Exception) -> None:
+                await interaction.response.send_message(f"오류 발생\n```{type(error).__name__} - {error}```")
+
+        await interaction.response.send_modal(VoteItem(how_many))
+
 
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(DefaultCommands(bot))

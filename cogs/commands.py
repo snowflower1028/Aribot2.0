@@ -136,24 +136,35 @@ class DefaultCommands(commands.Cog):
         await interaction.response.send_message(embed=embed)
         return
 
-    @app_commands.command(name='투표', description='투표를 생성합니다.')
-    async def vote(self, interaction: Interaction, how_many: int):
-        class VoteItem(discord.ui.Modal, title='투표항목'):
-            def __init__(self, number_of_items: int):
-                super().__init__()
-                self.vote_items = []
-                for i in range(1, number_of_items + 1):
-                    self.vote_items.append(discord.ui.TextInput(label=f"항목 {i}", placeholder='투표 항목을 입력하세요..'))
-
-            items = self.vote_items
-
-            async def on_submit(self, interaction: Interaction) -> None:
-                await interaction.response.send_message("성공")
-
-            async def on_error(self, interaction: Interaction, error: Exception) -> None:
-                await interaction.response.send_message(f"오류 발생\n```{type(error).__name__} - {error}```")
-
-        await interaction.response.send_modal(VoteItem(how_many))
+    # @app_commands.command(name='투표', description='투표를 생성합니다.')
+    # @app_commands.describe(how_many='투표 항목을 몇 개 생성하실건가요? (최대 6개)')
+    # async def vote(self, interaction: Interaction, how_many: int) -> None:
+    #     if how_many > 6:
+    #         await interaction.response.send_message("투표 항목은 최대 6개 입니다.\n다시 실행해주세요.", ephemeral=True)
+    #         return
+    #
+    #     class VoteItem(discord.ui.Modal, title='투표항목'):
+    #         def __init__(self, number_of_items: int):
+    #             super().__init__()
+    #             self.vote_items = [discord.ui.Select(custom_id='time_selection',
+    #                                                  placeholder='투표 시간을 선택하세요.',
+    #                                                  options=[discord.SelectOption(label='1분', value='1'),
+    #                                                           discord.SelectOption(label='5분', value='5'),
+    #                                                           discord.SelectOption(label='10분', value='10'),
+    #                                                           discord.SelectOption(label='30분', value='30')])]
+    #             for i in range(1, number_of_items + 1):
+    #                 self.vote_items.append(discord.ui.TextInput(label=f"항목 {i}", placeholder='투표 항목을 입력하세요..'))
+    #             for i in self.vote_items:
+    #                 self.add_item(i)
+    #             self.inner = self.VoteButton(number_of_items)
+    #
+    #         async def on_submit(self, interaction: Interaction) -> None:
+    #             await interaction.response.send_message("성공")
+    #
+    #         async def on_error(self, interaction: Interaction, error: Exception) -> None:
+    #             await interaction.response.send_message(f"오류 발생\n```{type(error).__name__} - {error}```")
+    #
+    #     await interaction.response.send_modal(VoteItem(how_many))
 
 
 async def setup(bot: commands.Bot) -> None:

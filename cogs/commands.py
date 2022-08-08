@@ -189,6 +189,7 @@ class DefaultCommands(commands.Cog):
                 for child in self.children:
                     child.disabled = True
                     child.style = discord.ButtonStyle.grey
+                self.vote_embed.on_vote_finish(self.vote_res)
                 await self.response.edit(view=self, embed=self.vote_embed)  # 바꾼 내역으로 내용 최신화
 
         # 임베드 틀
@@ -199,6 +200,7 @@ class DefaultCommands(commands.Cog):
                 self.color = 0x0047AB
                 self.set_thumbnail(url="https://cdn.discordapp.com/attachments/667808218910556167/1006238315319656478/clipart1040414.png")
                 self.is_secret = is_secret
+                self.item_value_list = item_value_list
                 on_until = datetime.now() + timedelta(minutes=time)
                 if is_secret:
                     temp = f"**투표종류:** 비밀투표\n**투표종료:** {on_until.strftime('%Y-%m-%d %H:%M:%S')}\n**투표항목:**\n"
@@ -210,17 +212,35 @@ class DefaultCommands(commands.Cog):
             def vote_update(self, vote_res):
                 self.clear_fields()
                 if self.is_secret:
-                    for number, key in enumerate(vote_res):
+                    for key in vote_res:
                         content = "비밀투표"
-                        self.add_field(name=f"{number + 1}번: {vote_res[key][0]}명", value=content)
+                        self.add_field(name=f"{key}번: {vote_res[key][0]}명", value=content, inline=True)
                 else:
-                    for number, key in enumerate(vote_res):
+                    for key in vote_res:
                         if not vote_res[key][1]:
-                            content = "-"
-                            self.add_field(name=f"{number + 1}번: {vote_res[key][0]}명", value=content)
+                            content = "```-```"
                         else:
-                            content = '\n'.join(s for s in vote_res[key][1])
-                            self.add_field(name=f"{number+1}번: {vote_res[key][0]}명", value=content)
+                            content = "```" + '\n'.join(s for s in vote_res[key][1]) + "```"
+                        self.add_field(name=f"{key}번: {vote_res[key][0]}명", value=content, inline=True)
+
+            def on_vote_finish(self, vote_res):
+                winners = []
+                for key in vote_res:
+                    if winners is [] and vote_res[key][0] != 0:
+                        winners.append(key)
+                    elif vote_res[key][0] != 0:
+                        if not winners:
+                            winners.append(key)
+                        else:
+                            if vote_res[key][0] > vote_res[winners[0]][0]:
+                                winners = [key]
+                            elif vote_res[key][0] == vote_res[winners[0]][0]:
+                                winners.append(key)
+                if not winners:
+                    self.add_field(name="투표종료!", value="투표에 참여한 사람이 없습니다.", inline=False)
+                else:
+                    content = "최다득표:\n**" + '\n'.join(f"{str(s)}번: {self.item_value_list[s-1]}" for s in winners) + "**"
+                    self.add_field(name="투표종료!", value=content, inline=False)
 
         class VoteItem(discord.ui.Modal, title='투표항목'):
             def __init__(self, number_of_items: int):
@@ -249,9 +269,9 @@ class DefaultCommands(commands.Cog):
                 await interaction.response.send_message(view=view, embed=view.vote_embed)
                 view.response = await interaction.original_message()
 
-            # async def on_error(self, interaction: Interaction, error: Exception) -> None:
-            #     await interaction.response.send_message(f"오류 발생\n```{type(error).__name__} - {error}```")
-            #     traceback.print_tb(error.__traceback__)
+            async def on_error(self, interaction: Interaction, error: Exception) -> None:
+                await interaction.response.send_message(f"오류 발생\n```{type(error).__name__} - {error}```")
+                traceback.print_tb(error.__traceback__)
 
         await interaction.response.send_modal(VoteItem(how_many))
 

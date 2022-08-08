@@ -141,12 +141,13 @@ class DefaultCommands(commands.Cog):
         return
 
     @app_commands.command(name='투표', description='투표를 생성합니다.')
-    @app_commands.describe(how_many='투표 항목을 몇 개 생성하실건가요? (최대 5개)')
+    @app_commands.describe(how_many='투표 항목을 몇 개 생성하실건가요? (최대 3개)')
     async def vote(self, interaction: Interaction, how_many: int) -> None:
-        if how_many > 5:
-            await interaction.response.send_message("투표 항목은 최대 5개 입니다.\n다시 실행해주세요.", ephemeral=True)
+        if how_many > 3:
+            await interaction.response.send_message("투표 항목은 최대 3개 입니다.\n다시 실행해주세요.", ephemeral=True)
             return
 
+        # 버튼이 실제로 동작하는 방법을 지정함.
         class VoteButton(discord.ui.Button['VoteView']):
             def __init__(self, item_number):
                 super().__init__(style=discord.ButtonStyle.blurple, label=f"{item_number}")
@@ -162,14 +163,12 @@ class DefaultCommands(commands.Cog):
                     view.vote_res[self.item_number][0] += 1
                     view.vote_res[self.item_number][1].append(interaction.user.display_name)
                     view.voted_user.append(interaction.user.id)
-                    content = f"투표가 완료되었습니다.\n투표자: {interaction.user.mention}, 투표항목: {self.item_number}번"
-                    if view.is_secret:
-                        view.vote_embed.when_voted_secret(len(view.voted_user), view.vote_res)
-                    else:
-                        view.vote_embed.when_voted_public(view.vote_res)
+                    content = f"투표가 완료되었습니다.\n`투표자: {interaction.user.display_name}, 투표항목: {self.item_number}번`"
+                    view.vote_embed.vote_update(view.vote_res)
                 await interaction.response.send_message(content=content, ephemeral=True)
                 await view.response.edit(view=view, embed=view.vote_embed)
 
+        # 버튼들이 포함된 뷰를 생성함.
         class VoteView(discord.ui.View):
             children: List[VoteButton]
             voted_user = []  # 투표 한 사람인지 확인용, id 저장
@@ -177,34 +176,51 @@ class DefaultCommands(commands.Cog):
             for i in range(1, how_many + 1):
                 vote_res[i] = [0, []]
 
-            def __init__(self, item_number: int, item_value_list: List, is_secret):
-                super().__init__()
+            def __init__(self, item_number: int, item_value_list: List, is_secret: int, time: int):
+                super().__init__(timeout=time*60)
                 for i in range(1, item_number + 1):
                     self.add_item(VoteButton(i))
-                self.vote_embed = VoteEmbed(item_value_list)
-                self.is_secret = int(is_secret)
+                self.item_value_list = item_value_list
+                self.is_secret = is_secret
+                self.vote_embed = VoteEmbed(self.item_value_list, self.vote_res, self.is_secret, time)
                 self.response = None
 
+            async def on_timeout(self) -> None:  # 타임 아웃 된 경우 실행됨
+                for child in self.children:
+                    child.disabled = True
+                    child.style = discord.ButtonStyle.grey
+                await self.response.edit(view=self, embed=self.vote_embed)  # 바꾼 내역으로 내용 최신화
+
+        # 임베드 틀
         class VoteEmbed(discord.Embed):
-            def __init__(self, item_value_list: List):
+            def __init__(self, item_value_list: List, vote_res, is_secret, time):
                 super().__init__()
                 self.title = f"{interaction.user.display_name}님의 투표"
-                self.description = '\n'.join(f"{i+1}. {s}" for i, s in enumerate(item_value_list))
-                self.add_field(name="투표 현황", value="0명 투표함\n```-```")
+                self.color = 0x0047AB
+                self.set_thumbnail(url="https://cdn.discordapp.com/attachments/667808218910556167/1006238315319656478/clipart1040414.png")
+                self.is_secret = is_secret
+                on_until = datetime.now() + timedelta(minutes=time)
+                if is_secret:
+                    temp = f"**투표종류:** 비밀투표\n**투표종료:** {on_until.strftime('%Y-%m-%d %H:%M:%S')}\n**투표항목:**\n"
+                else:
+                    temp = f"**투표종류:** 공개투표\n**투표종료:** {on_until.strftime('%Y-%m-%d %H:%M:%S')}\n**투표항목:**\n"
+                self.description = temp + '\n'.join(f"{i+1}번: {s}" for i, s in enumerate(item_value_list))
+                self.vote_update(vote_res)
 
-            def when_voted_secret(self, how_many_voted, vote_res):
-                content = f"{how_many_voted}명 투표함\n```"
-                for number, res in enumerate(vote_res):
-                    content += f"{number+1}. {res[0]}명\n"
-                content += "- 목록 끝 -```"
+            def vote_update(self, vote_res):
                 self.clear_fields()
-                self.add_field(name="투표 현황", value=content)
-
-            def when_voted_public(self, vote_res):
-                self.clear_fields()
-                print(vote_res)
-                for number, res in enumerate(vote_res):
-                    self.add_field(name=f"{str(number+1)}번: {str(res[0])}명", value='\n'.join(s for s in res[1]))
+                if self.is_secret:
+                    for number, key in enumerate(vote_res):
+                        content = "비밀투표"
+                        self.add_field(name=f"{number + 1}번: {vote_res[key][0]}명", value=content)
+                else:
+                    for number, key in enumerate(vote_res):
+                        if not vote_res[key][1]:
+                            content = "-"
+                            self.add_field(name=f"{number + 1}번: {vote_res[key][0]}명", value=content)
+                        else:
+                            content = '\n'.join(s for s in vote_res[key][1])
+                            self.add_field(name=f"{number+1}번: {vote_res[key][0]}명", value=content)
 
         class VoteItem(discord.ui.Modal, title='투표항목'):
             def __init__(self, number_of_items: int):
@@ -229,9 +245,9 @@ class DefaultCommands(commands.Cog):
                 item_value_list = []
                 for i in self.vote_items[2:]:
                     item_value_list.append(i.value)
-                view = VoteView(self.number_of_items, item_value_list, self.vote_items[1].values[0])
+                view = VoteView(self.number_of_items, item_value_list, int(self.vote_items[1].values[0]), int(self.vote_items[0].values[0]))
                 await interaction.response.send_message(view=view, embed=view.vote_embed)
-                view.response = interaction.original_message()
+                view.response = await interaction.original_message()
 
             # async def on_error(self, interaction: Interaction, error: Exception) -> None:
             #     await interaction.response.send_message(f"오류 발생\n```{type(error).__name__} - {error}```")

@@ -1,6 +1,8 @@
 import discord
 import logging
 import random
+import traceback
+from typing import List
 from datetime import datetime, timezone, timedelta
 from discord import app_commands, Interaction
 from discord.ext import commands
@@ -12,6 +14,8 @@ formatter = logging.Formatter('[%(asctime)s][%(levelname)s|%(filename)s:%(lineno
 ch = logging.StreamHandler()
 ch.setFormatter(formatter)
 logger.addHandler(ch)
+
+TEST_GUILD = discord.Object(667808218910556161)
 
 
 class DefaultCommands(commands.Cog):
@@ -136,35 +140,104 @@ class DefaultCommands(commands.Cog):
         await interaction.response.send_message(embed=embed)
         return
 
-    # @app_commands.command(name='투표', description='투표를 생성합니다.')
-    # @app_commands.describe(how_many='투표 항목을 몇 개 생성하실건가요? (최대 6개)')
-    # async def vote(self, interaction: Interaction, how_many: int) -> None:
-    #     if how_many > 6:
-    #         await interaction.response.send_message("투표 항목은 최대 6개 입니다.\n다시 실행해주세요.", ephemeral=True)
-    #         return
-    #
-    #     class VoteItem(discord.ui.Modal, title='투표항목'):
-    #         def __init__(self, number_of_items: int):
-    #             super().__init__()
-    #             self.vote_items = [discord.ui.Select(custom_id='time_selection',
-    #                                                  placeholder='투표 시간을 선택하세요.',
-    #                                                  options=[discord.SelectOption(label='1분', value='1'),
-    #                                                           discord.SelectOption(label='5분', value='5'),
-    #                                                           discord.SelectOption(label='10분', value='10'),
-    #                                                           discord.SelectOption(label='30분', value='30')])]
-    #             for i in range(1, number_of_items + 1):
-    #                 self.vote_items.append(discord.ui.TextInput(label=f"항목 {i}", placeholder='투표 항목을 입력하세요..'))
-    #             for i in self.vote_items:
-    #                 self.add_item(i)
-    #             self.inner = self.VoteButton(number_of_items)
-    #
-    #         async def on_submit(self, interaction: Interaction) -> None:
-    #             await interaction.response.send_message("성공")
-    #
-    #         async def on_error(self, interaction: Interaction, error: Exception) -> None:
-    #             await interaction.response.send_message(f"오류 발생\n```{type(error).__name__} - {error}```")
-    #
-    #     await interaction.response.send_modal(VoteItem(how_many))
+    @app_commands.command(name='투표', description='투표를 생성합니다.')
+    @app_commands.describe(how_many='투표 항목을 몇 개 생성하실건가요? (최대 5개)')
+    async def vote(self, interaction: Interaction, how_many: int) -> None:
+        if how_many > 5:
+            await interaction.response.send_message("투표 항목은 최대 5개 입니다.\n다시 실행해주세요.", ephemeral=True)
+            return
+
+        class VoteButton(discord.ui.Button['VoteView']):
+            def __init__(self, item_number):
+                super().__init__(style=discord.ButtonStyle.blurple, label=f"{item_number}")
+                self.item_number = item_number
+
+            async def callback(self, interaction: Interaction):
+                assert self.view is not None
+                view: VoteView = self.view
+
+                if interaction.user.id in view.voted_user:
+                    content = "투표는 한 번만 가능합니다!"
+                else:
+                    view.vote_res[self.item_number][0] += 1
+                    view.vote_res[self.item_number][1].append(interaction.user.display_name)
+                    view.voted_user.append(interaction.user.id)
+                    content = f"투표가 완료되었습니다.\n투표자: {interaction.user.mention}, 투표항목: {self.item_number}번"
+                    if view.is_secret:
+                        view.vote_embed.when_voted_secret(len(view.voted_user), view.vote_res)
+                    else:
+                        view.vote_embed.when_voted_public(view.vote_res)
+                await interaction.response.send_message(content=content, ephemeral=True)
+                await view.response.edit(view=view, embed=view.vote_embed)
+
+        class VoteView(discord.ui.View):
+            children: List[VoteButton]
+            voted_user = []  # 투표 한 사람인지 확인용, id 저장
+            vote_res = {}  # 딕셔너리의 0번은 해당 항목에 투표 한 사람 수 1번은 투표 한 사람의 id
+            for i in range(1, how_many + 1):
+                vote_res[i] = [0, []]
+
+            def __init__(self, item_number: int, item_value_list: List, is_secret):
+                super().__init__()
+                for i in range(1, item_number + 1):
+                    self.add_item(VoteButton(i))
+                self.vote_embed = VoteEmbed(item_value_list)
+                self.is_secret = int(is_secret)
+                self.response = None
+
+        class VoteEmbed(discord.Embed):
+            def __init__(self, item_value_list: List):
+                super().__init__()
+                self.title = f"{interaction.user.display_name}님의 투표"
+                self.description = '\n'.join(f"{i+1}. {s}" for i, s in enumerate(item_value_list))
+                self.add_field(name="투표 현황", value="0명 투표함\n```-```")
+
+            def when_voted_secret(self, how_many_voted, vote_res):
+                content = f"{how_many_voted}명 투표함\n```"
+                for number, res in enumerate(vote_res):
+                    content += f"{number+1}. {res[0]}명\n"
+                content += "- 목록 끝 -```"
+                self.clear_fields()
+                self.add_field(name="투표 현황", value=content)
+
+            def when_voted_public(self, vote_res):
+                self.clear_fields()
+                print(vote_res)
+                for number, res in enumerate(vote_res):
+                    self.add_field(name=f"{str(number+1)}번: {str(res[0])}명", value='\n'.join(s for s in res[1]))
+
+        class VoteItem(discord.ui.Modal, title='투표항목'):
+            def __init__(self, number_of_items: int):
+                super().__init__()
+                self.number_of_items = number_of_items
+                self.vote_items = [discord.ui.Select(custom_id='time_selection',
+                                                     placeholder='투표 시간을 선택하세요.',
+                                                     options=[discord.SelectOption(label='1분', value='1'),
+                                                              discord.SelectOption(label='5분', value='5'),
+                                                              discord.SelectOption(label='10분', value='10'),
+                                                              discord.SelectOption(label='30분', value='30')]),
+                                   discord.ui.Select(custom_id='is_secret',
+                                                     placeholder='비밀투표 여부를 선택하세요.',
+                                                     options=[discord.SelectOption(label='비밀투표', value='1'),
+                                                              discord.SelectOption(label='공개투표', value='0')])]
+                for i in range(1, number_of_items + 1):
+                    self.vote_items.append(discord.ui.TextInput(label=f"항목 {i}", placeholder='투표 항목을 입력하세요..'))
+                for i in self.vote_items:
+                    self.add_item(i)
+
+            async def on_submit(self, interaction: Interaction) -> None:
+                item_value_list = []
+                for i in self.vote_items[2:]:
+                    item_value_list.append(i.value)
+                view = VoteView(self.number_of_items, item_value_list, self.vote_items[1].values[0])
+                await interaction.response.send_message(view=view, embed=view.vote_embed)
+                view.response = interaction.original_message()
+
+            # async def on_error(self, interaction: Interaction, error: Exception) -> None:
+            #     await interaction.response.send_message(f"오류 발생\n```{type(error).__name__} - {error}```")
+            #     traceback.print_tb(error.__traceback__)
+
+        await interaction.response.send_modal(VoteItem(how_many))
 
 
 async def setup(bot: commands.Bot) -> None:

@@ -203,9 +203,9 @@ class DefaultCommands(commands.Cog):
                 self.item_value_list = item_value_list
                 on_until = datetime.now() + timedelta(minutes=time)
                 if is_secret:
-                    temp = f"**투표종류:** 비밀투표\n**투표종료:** {discord.utils.format_dt(on_until, 'f')}, {discord.utils.format_dt(on_until, 'R')}\n**투표항목:**\n"
+                    temp = f"**투표종류:** 비밀투표\n**투표종료:** {discord.utils.format_dt(on_until, 'f')}, {discord.utils.format_dt(on_until, 'R')}\n\n**투표항목:**\n"
                 else:
-                    temp = f"**투표종류:** 공개투표\n**투표종료:** {discord.utils.format_dt(on_until, 'f')}, {discord.utils.format_dt(on_until, 'R')}\n**투표항목:**\n"
+                    temp = f"**투표종류:** 공개투표\n**투표종료:** {discord.utils.format_dt(on_until, 'f')}, {discord.utils.format_dt(on_until, 'R')}\n\n**투표항목:**\n"
                 self.description = temp + '\n'.join(f"{i+1}번: {s}" for i, s in enumerate(item_value_list))
                 self.vote_update(vote_res)
 

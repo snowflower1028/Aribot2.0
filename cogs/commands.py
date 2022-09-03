@@ -141,7 +141,7 @@ class DefaultCommands(commands.Cog):
         return
 
     @app_commands.command(name='투표', description='투표를 생성합니다.')
-    @app_commands.describe(how_many='투표 항목을 몇 개 생성하실건가요? (최대 3개)')
+    @app_commands.describe(how_many='투표 항목을 몇 개 생성하실건가요? (최대 5개, 공개투표, 30분)')
     async def vote(self, interaction: Interaction, how_many: int) -> None:
         if how_many > 3:
             await interaction.response.send_message("투표 항목은 최대 3개 입니다.\n다시 실행해주세요.", ephemeral=True)
@@ -246,26 +246,26 @@ class DefaultCommands(commands.Cog):
             def __init__(self, number_of_items: int):
                 super().__init__()
                 self.number_of_items = number_of_items
-                self.vote_items = [discord.ui.Select(custom_id='time_selection',
-                                                     placeholder='투표 시간을 선택하세요.',
-                                                     options=[discord.SelectOption(label='1분', value='1'),
-                                                              discord.SelectOption(label='5분', value='5'),
-                                                              discord.SelectOption(label='10분', value='10'),
-                                                              discord.SelectOption(label='30분', value='30')]),
-                                   discord.ui.Select(custom_id='is_secret',
-                                                     placeholder='비밀투표 여부를 선택하세요.',
-                                                     options=[discord.SelectOption(label='비밀투표', value='1'),
-                                                              discord.SelectOption(label='공개투표', value='0')])]
+                # self.vote_items = [discord.ui.Select(custom_id='time_selection',
+                #                                      placeholder='투표 시간을 선택하세요.',
+                #                                      options=[discord.SelectOption(label='1분', value='1'),
+                #                                               discord.SelectOption(label='5분', value='5'),
+                #                                               discord.SelectOption(label='10분', value='10'),
+                #                                               discord.SelectOption(label='30분', value='30')]),
+                #                    discord.ui.Select(custom_id='is_secret',
+                #                                      placeholder='비밀투표 여부를 선택하세요.',
+                #                                      options=[discord.SelectOption(label='비밀투표', value='1'),
+                #                                               discord.SelectOption(label='공개투표', value='0')])]
                 for i in range(1, number_of_items + 1):
-                    self.vote_items.append(discord.ui.TextInput(label=f"항목 {i}", placeholder='투표 항목을 입력하세요..'))
+                    self.vote_items = [discord.ui.TextInput(label=f"항목 {i}", placeholder='투표 항목을 입력하세요..')]
                 for i in self.vote_items:
                     self.add_item(i)
 
             async def on_submit(self, interaction: Interaction) -> None:
                 item_value_list = []
-                for i in self.vote_items[2:]:
+                for i in self.vote_items:
                     item_value_list.append(i.value)
-                view = VoteView(self.number_of_items, item_value_list, int(self.vote_items[1].values[0]), int(self.vote_items[0].values[0]))
+                view = VoteView(self.number_of_items, item_value_list, 30, 0)
                 await interaction.response.send_message(view=view, embed=view.vote_embed)
                 view.response = await interaction.original_message()
 

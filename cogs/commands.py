@@ -143,8 +143,8 @@ class DefaultCommands(commands.Cog):
     @app_commands.command(name='투표', description='투표를 생성합니다.')
     @app_commands.describe(how_many='투표 항목을 몇 개 생성하실건가요? (최대 5개, 공개투표, 30분)')
     async def vote(self, interaction: Interaction, how_many: int) -> None:
-        if how_many > 3:
-            await interaction.response.send_message("투표 항목은 최대 3개 입니다.\n다시 실행해주세요.", ephemeral=True)
+        if how_many > 5:
+            await interaction.response.send_message("투표 항목은 최대 5개 입니다.\n다시 실행해주세요.", ephemeral=True)
             return
 
         # 버튼이 실제로 동작하는 방법을 지정함.
@@ -256,8 +256,9 @@ class DefaultCommands(commands.Cog):
                 #                                      placeholder='비밀투표 여부를 선택하세요.',
                 #                                      options=[discord.SelectOption(label='비밀투표', value='1'),
                 #                                               discord.SelectOption(label='공개투표', value='0')])]
+                self.vote_items = []
                 for i in range(1, number_of_items + 1):
-                    self.vote_items = [discord.ui.TextInput(label=f"항목 {i}", placeholder='투표 항목을 입력하세요..')]
+                    self.vote_items.append(discord.ui.TextInput(label=f"항목 {i}", placeholder='투표 항목을 입력하세요..'))
                 for i in self.vote_items:
                     self.add_item(i)
 

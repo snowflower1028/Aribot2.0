@@ -122,7 +122,7 @@ class SearchCommands(commands.Cog):
                     corona_data[i].append(int(corona_data[i][1]) - int(corona_data[i + 1][1]))
                 del corona_data[-1]  # 마지막 데이터는 의미 없으므로 제거
 
-                with open('coronadata.csv', 'w', encoding='utf-8', newline='') as f:  # csv 파일에 데이터 새로 입력 후 저장
+                with open('data/coronadata.csv', 'w', encoding='utf-8', newline='') as f:  # csv 파일에 데이터 새로 입력 후 저장
                     wr = csv.writer(f)
                     for row in corona_data:
                         wr.writerow(row)
@@ -135,10 +135,10 @@ class SearchCommands(commands.Cog):
         def corona_data_csv_reader():
             # csv 읽어오는 것을 시도, 만약 없다면 파싱 실행하여 csv 파일 만들고 시작
             try:
-                corona_data_csv_read = open('coronadata.csv', 'r', encoding='UTF-8')
+                corona_data_csv_read = open('data/coronadata.csv', 'r', encoding='UTF-8')
             except FileNotFoundError:
                 corona_parser(search_start_date, search_end_date)
-                corona_data_csv_read = open('coronadata.csv', 'r', encoding='UTF-8')
+                corona_data_csv_read = open('data/coronadata.csv', 'r', encoding='UTF-8')
 
             corona_data_csv = csv.reader(corona_data_csv_read)
 

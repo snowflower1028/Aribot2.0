@@ -108,7 +108,7 @@ class SearchCommands(commands.Cog):
 
             try:
                 req = requests.get(url, params=params)
-                soup = BeautifulSoup(req.content, "lxml-xml")  # xml 파서는 왜 쓰면 오류가 날까?
+                soup = BeautifulSoup(req.content, "lxml-xml")  # xml 파서는 왜 쓰면 오류가 날까? -> 해결
 
                 corona_data = []  # 받아온 데이터를 넣어둘 빈 리스트, 아래 for문에서 채워짐
                 for i in soup.find_all('item'):  # xml의 모든 item은 7개 (7일 검색했으므로, 가끔 6개 날아옴 (새벽에))

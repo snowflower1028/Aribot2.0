@@ -23,7 +23,7 @@ class RoleGiver(commands.Cog):
         self.bot = bot
 
     def role_reader(self, guild_id: int):
-        with open('./../data/roledata.csv', newline='') as csvFile:
+        with open('data/roledata.csv', newline='') as csvFile:
             rdr = csv.reader(csvFile, quoting=csv.QUOTE_NONNUMERIC, delimiter=' ')
             for row in rdr:
                 if row[0] == guild_id:
@@ -32,7 +32,7 @@ class RoleGiver(commands.Cog):
                     return None
 
     def role_writer(self, guild_id: int, role_id: int):
-        with open('./../data/roledata.csv', newline='') as csvFile:
+        with open('data/roledata.csv', newline='') as csvFile:
             rdr = csv.reader(csvFile, quoting=csv.QUOTE_NONNUMERIC, delimiter=' ')
             full_data = []
             for row in rdr:
@@ -43,8 +43,7 @@ class RoleGiver(commands.Cog):
                     break
             writer = csv.writer(csvFile, quoting=csv.QUOTE_NONNUMERIC, delimiter=' ')
             for row in full_data:
-
-
+                pass
 
     @app_commands.command(name='역할선택', description='서버에서 설정한 역할 중 하나를 선택해 부여받습니다.')
     async def role_giver(self, interaction: Interaction, member: discord.Member):

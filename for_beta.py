@@ -2,7 +2,7 @@ import csv
 
 
 def csv_read():
-    with open('functionCnt.csv', 'r', encoding='utf-8') as f:
+    with open('data/functionCnt.csv', 'r', encoding='utf-8') as f:
         rdr = csv.reader(f)
         res = {}
         for line in rdr:
@@ -22,7 +22,7 @@ def csv_update(function_used):
     except Exception as e:
         print(f"오류 발생: {e}")
 
-    with open('functionCnt.csv', 'w', encoding='utf-8', newline='') as f:
+    with open('data/functionCnt.csv', 'w', encoding='utf-8', newline='') as f:
         wr = csv.writer(f)
         for row in current_data:
             new_line = [row, current_data[row]]

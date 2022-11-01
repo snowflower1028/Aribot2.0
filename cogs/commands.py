@@ -29,7 +29,7 @@ class DefaultCommands(commands.Cog):
         await interaction.response.send_message(f"안녕, {interaction.user.display_name}!\n"
                                                 f"`API 레이턴시 {round(self.bot.latency * 1000)}ms, "
                                                 f"Gateway 레이턴시 [측정중]sec`")
-        message_sent = await interaction.original_message()
+        message_sent = await interaction.original_response()
         ping = message_sent.created_at - server_time
         print(ping.microseconds)
         await message_sent.edit(content=f"안녕, {interaction.user.display_name}!\n"
@@ -111,7 +111,7 @@ class DefaultCommands(commands.Cog):
 
         button_view = ButtonPaginator(how_many)
         await interaction.response.send_message(view=button_view, embed=button_view.embed)
-        button_view.response = await interaction.original_message()  # 타임아웃 시 기능 추가하기 위해서 해당 줄 삽입
+        button_view.response = await interaction.original_response()  # 타임아웃 시 기능 추가하기 위해서 해당 줄 삽입
         await button_view.wait()  # 타임아웃 되거나 인원 다 찼으면 함수 종료함
         return
 
@@ -260,7 +260,7 @@ class DefaultCommands(commands.Cog):
 
                 view = VoteView(self.number_of_items, item_value_list, vote_variables['how_long'], vote_variables['is_secret'])
                 await interaction.response.send_message(view=view, embed=view.vote_embed)
-                view.response = await interaction.original_message()
+                view.response = await interaction.original_response()
 
             async def on_error(self, interaction: Interaction, error: Exception) -> None:
                 await interaction.response.send_message(f"오류 발생\n```{type(error).__name__} - {error}```")

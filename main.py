@@ -24,7 +24,8 @@ class Bot(commands.Bot):
         self.help_command = None
         self.initial_extensions = [
             'cogs.commands',
-            'cogs.searchers'
+            'cogs.searchers',
+            'cogs.loa'
         ]
 
     async def setup_hook(self):
@@ -52,7 +53,7 @@ class Bot(commands.Bot):
 bot = Bot()
 
 
-@bot.command(name='동기화')
+@bot.command(name='sync')
 @commands.is_owner()
 @commands.guild_only()
 async def sync(ctx: commands.Context, spec: Optional[Literal["~", "*", "^"]] = None) -> None:
@@ -75,7 +76,7 @@ async def sync(ctx: commands.Context, spec: Optional[Literal["~", "*", "^"]] = N
     return
 
 
-@bot.command(name='리로드')
+@bot.command(name='reload')
 @commands.is_owner()
 @commands.guild_only()
 async def cog_reload(ctx: commands.Context, *, cog: str):
@@ -86,8 +87,7 @@ async def cog_reload(ctx: commands.Context, *, cog: str):
         await ctx.send(f"**로딩 중 오류 발생**\n```{type(e).__name__} - {e}```")
         logger.warning(f"Cog reloading failed: {type(e).__name__} - {e}")
     else:
-        await ctx.send(f"**Cog 리로드 성공**")
+        await ctx.send(f"Cog reloaded successfully: cogs.{cog} has been reloaded")
         logger.info(f"Cog reloaded successfully: cogs.{cog} has been reloaded")
 
 bot.run(TOKEN)
-

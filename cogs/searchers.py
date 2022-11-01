@@ -20,7 +20,7 @@ class SearchCommands(commands.Cog):
 
     @app_commands.command(name="이미지", description='구글에서 이미지 검색 결과를 가져옵니다.')
     @app_commands.describe(content='검색 할 내용을 입력하세요')
-    async def google_image_seach(self, interaction: Interaction, content: str):
+    async def google_image_search(self, interaction: Interaction, content: str):
         try:
             service = build("customsearch", "v1", developerKey=GOOGLE_API_KEY)  # 구글 이미지 서비스 키
             res = service.cse().list(q=content,
@@ -55,7 +55,7 @@ class SearchCommands(commands.Cog):
             embed = ImageEmbed(num)
             await interaction.response.send_message(embed=embed)  # 검색 결과 메세지로 보내기
 
-            msg = await interaction.original_message()  # 봇이 보낸 그 메세지를 반환해서 지정
+            msg = await interaction.original_response()  # 봇이 보낸 그 메세지를 반환해서 지정
             # 이미지 탐색 위한 이모지 세 개 추가
             await msg.add_reaction('🇽')
             await msg.add_reaction('⬅')

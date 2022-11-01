@@ -92,7 +92,6 @@ def loa_searcher(character_id: str):
     embed.set_author(name=character_id + ' - ' + output['job'],
                      url=url,
                      icon_url=output['jobicon'])
-    embed.set_thumbnail(url=output['avatar'])
     embed.add_field(name='소속',
                     value='`서버`: ' + output['server'] + '\n`길드`: ' + output['guild'],
                     inline=False)
@@ -108,7 +107,7 @@ def loa_searcher(character_id: str):
     embed.add_field(name='장비',
                     value=f"```{output['equipment']}```", inline=True)
 
-    return embed
+    return [embed, output['avatar']]
 
 
 class LoaCommands(commands.Cog):
@@ -118,6 +117,9 @@ class LoaCommands(commands.Cog):
     @app_commands.command(name="로아", description="로스트아크 전투정보실 정보를 가져옵니다.")
     @app_commands.describe(character_id="검색할 캐릭터의 이름을 입력하세요.")
     async def loa_search(self, interaction: Interaction, character_id: str):
+        await interaction.response.send_message(embed=discord.Embed(title="캐릭터 정보 불러오는 중"))
+        message_sent = await interaction.original_response()
+
         embed = loa_searcher(character_id)
 
         button1 = discord.ui.Button(style=discord.ButtonStyle.url,
@@ -126,10 +128,23 @@ class LoaCommands(commands.Cog):
         button2 = discord.ui.Button(style=discord.ButtonStyle.url,
                                    label='로아와',
                                    url='https://loawa.com/char/' + character_id)
+        
+        class AvatarButton(discord.ui.Button):
+            def __init__(self):
+                super(AvatarButton, self).__init__(style=discord.ButtonStyle.blurple, label="아바타 사진 펼치기")
+
+            async def callback(self, interaction: Interaction):
+                self.style = discord.ButtonStyle.grey
+                self.disabled = True
+                await message_sent.edit(embed=embed[0].set_image(url=embed[1]))
+
+        button3 = AvatarButton()
+
         view = discord.ui.View().add_item(button1)
         view.add_item(button2)
+        view.add_item(button3)
 
-        await interaction.response.send_message(embed=embed, view=view)
+        await message_sent.edit(embed=embed[0], view=view)
 
 
 # Function to add cogs to bot command tree

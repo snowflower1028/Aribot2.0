@@ -86,10 +86,10 @@ class DefaultCommands(commands.Cog):
 
             @discord.ui.button(label='저요!', style=discord.ButtonStyle.blurple, disabled=False)  # 버튼 생성
             async def press_this_button(self, interaction: Interaction, button: discord.ui.Button) -> None:
-                self.number += 1  # 버튼 눌리면 누른 사람 수 증가
                 if interaction.user.id in self.who_pressed_list:  # 만약 누른 사람이 누른 적 있다면 경고 출력
                     await interaction.response.send_message("😢 한 번만 참여할 수 있습니다.", ephemeral=True)
                 else:  # 아니라면 문자열과 명단에 각 닉네임과 id를 저장
+                    self.number += 1  # 버튼 눌리면 누른 사람 수 증가
                     self.who_pressed += f'{str(self.number)}. {interaction.user.mention}'
                     self.who_pressed_list.append(interaction.user.id)
                     if self.number >= self.max_number:  # 만약 이 사람 포함해서 최대 인원 넘으면 버튼 비활성화 후 중단

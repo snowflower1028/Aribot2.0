@@ -193,7 +193,7 @@ class LoaCommands(commands.Cog):
     def __init__(self, bot: commands.bot) -> None:
         self.bot = bot
 
-    @app_commands.command(name="검색", description="로스트아크 전투정보실 정보를 가져옵니다.")
+    @app_commands.command(name="로아", description="로스트아크 전투정보실 정보를 가져옵니다.")
     @app_commands.describe(character_id="검색할 캐릭터의 이름을 입력하세요.")
     async def loa_search(self, interaction: Interaction, character_id: str):
         class LoaSearchView(discord.ui.View):

@@ -287,6 +287,9 @@ class LoaCommands(commands.Cog):
                                             view.simulator.engrave_success)  # 각인 결과 전달
                     if view.simulator.total_attempts >= 30:
                         view.embed.on_eng_finish(view.simulator.engrave_success)
+                        for child in view.children:
+                            child.disabled = True
+                            child.style = discord.ButtonStyle.grey
                     await view.response.edit(view=view, embed=view.embed)
                     await interaction.response.defer()
 

@@ -1,6 +1,9 @@
 import discord
 import requests
 import json
+import random
+import traceback
+from typing import List, Any
 from discord import app_commands, Interaction
 from discord.ext import commands
 from bs4 import BeautifulSoup
@@ -8,6 +11,7 @@ from bs4 import BeautifulSoup
 TEST_GUILD = discord.Object(667808218910556161)
 
 
+# 전투정보실 검색해서 결과 보내주는 함수, 리턴값은 딕셔너리. 하나라도 없으면 바로 팅겨버리는 매직이 일어날 것.
 def loa_searcher(character_id: str):
     hdr = {'Accept-Language': 'ko_KR,en;q=0.8', 'User-Agent': 'Mozilla/5.0'}
     url = 'https://lostark.game.onstove.com/Profile/Character/' + character_id
@@ -94,10 +98,11 @@ def loa_searcher(character_id: str):
     return output
 
 
-class LoaEmbed(discord.Embed):
+# 검색 결과 보여주기 위한 임베드 틀
+class LoaSearchEmbed(discord.Embed):
     def __init__(self, data: dict):
-        super(LoaEmbed, self).__init__(title=data['itemlv'],
-                                       description=f"`원정대레벨`: {data['expedlv']}\n`전투레벨`: {data['charlv']}")
+        super(LoaSearchEmbed, self).__init__(title=data['itemlv'],
+                                             description=f"`원정대레벨`: {data['expedlv']}\n`전투레벨`: {data['charlv']}")
         self.avatar_url = data['avatar']
         self.set_author(name=data['name'] + ' - ' + data['job'],
                         url='https://lostark.game.onstove.com/Profile/Character/'+data['name'],
@@ -109,6 +114,7 @@ class LoaEmbed(discord.Embed):
                        value='`공격력`: ' + data['atk'] + '\n`생명력`: ' + data['def'],
                        inline=True)
 
+        # 100 이하의 특성은 버림
         temp = ""
         for i in ['치명', '특화', '신속', '제압', '인내', '숙련']:
             if int(data[i]) >= 100:
@@ -126,17 +132,74 @@ class LoaEmbed(discord.Embed):
         self.set_image(url=self.avatar_url)
 
 
+# 돌 세공 시뮬레이터
+class StoneSimulator:
+    def __init__(self):
+        self.ps = [75, 65, 55, 45, 35, 25]
+        self.total_attempts = 0
+        self.engravings = [[0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+                      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+                      [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1]]
+        self.engrave_success = [0, 0, 0]
+        self.e_attempts = [0, 0, 0]
+        self.pass_streak = 0
+
+    def lottery(self, possibility):
+        a = random.randint(1, 100)
+        if a <= possibility:
+            return True
+        else:
+            return False
+
+    def stone_process(self, engrave_num):
+        if self.engravings[engrave_num][self.e_attempts[engrave_num]]:
+            return 0
+
+        ps_now = self.ps[self.pass_streak]
+        pass_fail = self.lottery(ps_now)
+
+        if pass_fail:
+            self.engravings[engrave_num][self.e_attempts[engrave_num]] = 2
+            self.e_attempts[engrave_num] += 1
+            return 1
+
+        else:
+            self.engravings[engrave_num][self.e_attempts[engrave_num]] = 3
+            self.e_attempts[engrave_num] += 1
+            return 2
+
+    def stone_engraving(self, user_input: int) -> bool:
+        if self.total_attempts < 30:
+            temp = self.stone_process(user_input)
+            if temp == 1:
+                self.pass_streak += 1
+                self.engrave_success[user_input] += 1
+                if self.pass_streak > 5:
+                    self.pass_streak = 5
+                self.total_attempts += 1
+            elif temp == 2:
+                self.pass_streak -= 1
+                if self.pass_streak < 0:
+                    self.pass_streak = 0
+                self.total_attempts += 1
+            elif temp == 0:
+                pass
+            return True
+        else:
+            return False
+
+
 class LoaCommands(commands.Cog):
     def __init__(self, bot: commands.bot) -> None:
         self.bot = bot
 
-    @app_commands.command(name="로아", description="로스트아크 전투정보실 정보를 가져옵니다.")
+    @app_commands.command(name="검색", description="로스트아크 전투정보실 정보를 가져옵니다.")
     @app_commands.describe(character_id="검색할 캐릭터의 이름을 입력하세요.")
     async def loa_search(self, interaction: Interaction, character_id: str):
         class LoaSearchView(discord.ui.View):
             def __init__(self):
-                super(LoaSearchView, self).__init__(timeout=30)
-                self.embed = LoaEmbed(loa_searcher(character_id))
+                super(LoaSearchView, self).__init__(timeout=60)
+                self.embed = LoaSearchEmbed(loa_searcher(character_id))
                 self.response = None
                 self.add_item(discord.ui.Button(style=discord.ButtonStyle.url,
                                    label='전투정보실',
@@ -162,6 +225,95 @@ class LoaCommands(commands.Cog):
         await view.wait()
 
         return
+
+    @app_commands.command(name="세공", description="로스트아크 어빌리티스톤 세공 시뮬레이터입니다.")
+    async def loa_stone_simulator(self, interaction: Interaction):
+        class StoneEmbed(discord.Embed):
+            def __init__(self):  # 세공전: ◊ 세공실패: 🔸 세공성공: 🔹
+                super(StoneEmbed, self).__init__(title="세공 시뮬레이터",
+                                                 description="현재 성공 확률 `75%`")
+                self.add_field(name="각인1",
+                               value="◻◻◻◻◻◻◻◻◻◻ (성공 0회)",
+                               inline=False)
+                self.add_field(name="각인2",
+                               value="◻◻◻◻◻◻◻◻◻◻ (성공 0회)",
+                               inline=False)
+                self.add_field(name="디버프",
+                               value="◻◻◻◻◻◻◻◻◻◻ (성공 0회)",
+                               inline=False)
+
+            def embed_update(self, engraving: list, possibility: int, engrave_success: list):
+                self.description = f"현재 성공 확률 `{possibility}%`"
+                self.clear_fields()
+
+                def drawer(engrave_list):
+                    temp = ""
+                    for i in engrave_list:
+                        if i == 0:
+                            temp += "◻"
+                        if i == 2:
+                            temp += "🔹"
+                        if i == 3:
+                            temp += "🔸"
+                    return temp
+
+                for i, j in enumerate(engraving):
+                    if i == 0:
+                        self.add_field(name="각인1", value=f"{drawer(j)} (성공 {engrave_success[0]}회)", inline=False)
+                    if i == 1:
+                        self.add_field(name="각인2", value=f"{drawer(j)} (성공 {engrave_success[1]}회)", inline=False)
+                    if i == 2:
+                        self.add_field(name="디버프", value=f"{drawer(j)} (성공 {engrave_success[2]}회)", inline=False)
+
+            def on_eng_finish(self, engrave_success: list):
+                self.description = f"`세공 종료!`"
+                self.add_field(name="세공 결과", value=f"{engrave_success[0]}/{engrave_success[1]} 돌 (디버프 {engrave_success[2]})")
+
+        class StoneButton(discord.ui.Button['StoneView']):
+            def __init__(self, number, name):
+                super(StoneButton, self).__init__(label=name, style=discord.ButtonStyle.blurple)
+                self.eng_num = number
+
+            async def callback(self, interaction: Interaction) -> Any:
+                assert self.view is not None
+                view: StoneView = self.view
+                view.simulator.stone_engraving(self.eng_num)
+                view.embed.embed_update(view.simulator.engravings,  # 각인 결과 리스트 전달
+                                        view.simulator.ps[view.simulator.pass_streak],  # 현재 성공 확률 전달
+                                        view.simulator.engrave_success)  # 각인 결과 전달
+                if view.simulator.total_attempts >= 30:
+                    view.embed.on_eng_finish(view.simulator.engrave_success)
+                await view.response.edit(view=view, embed=view.embed)
+                await interaction.response.defer()
+
+            async def on_error(self, interaction: Interaction, error: Exception) -> None:
+                await interaction.response.send_message(f"오류 발생\n```{type(error).__name__} - {error}```")
+                traceback.print_tb(error.__traceback__)
+
+        class StoneView(discord.ui.View):
+            children: List[StoneButton]
+
+            def __init__(self):
+                super(StoneView, self).__init__(timeout=120)
+                self.response = None
+                self.simulator = StoneSimulator()
+                self.embed = StoneEmbed()
+                for i, j in enumerate(["각인1", "각인2", "디버프"]):
+                    self.add_item(StoneButton(i, j))
+
+            async def on_timeout(self) -> None:
+                for child in self.children:
+                    child.disabled = True
+                    child.style = discord.ButtonStyle.grey
+
+            async def on_error(self, interaction: Interaction, error: Exception, item) -> None:
+                await interaction.response.send_message(
+                    f"Error occurred at {item}\n```{type(error).__name__} - {error}```")
+                traceback.print_tb(error.__traceback__)
+
+        view = StoneView()
+        await interaction.response.send_message(view=view, embed=view.embed)
+        view.response = await interaction.original_response()
 
 
 # Function to add cogs to bot command tree

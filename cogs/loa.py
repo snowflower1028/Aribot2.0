@@ -277,14 +277,18 @@ class LoaCommands(commands.Cog):
             async def callback(self, interaction: Interaction) -> Any:
                 assert self.view is not None
                 view: StoneView = self.view
-                view.simulator.stone_engraving(self.eng_num)
-                view.embed.embed_update(view.simulator.engravings,  # 각인 결과 리스트 전달
-                                        view.simulator.ps[view.simulator.pass_streak],  # 현재 성공 확률 전달
-                                        view.simulator.engrave_success)  # 각인 결과 전달
-                if view.simulator.total_attempts >= 30:
-                    view.embed.on_eng_finish(view.simulator.engrave_success)
-                await view.response.edit(view=view, embed=view.embed)
-                await interaction.response.defer()
+                if interaction.user.id != view.stone_owner:
+                    await interaction.response.send_message("명령어를 실행한 사람만 세공이 가능합니다.\n직접해보기: /세공", ephemeral=True)
+                    return
+                else:
+                    view.simulator.stone_engraving(self.eng_num)
+                    view.embed.embed_update(view.simulator.engravings,  # 각인 결과 리스트 전달
+                                            view.simulator.ps[view.simulator.pass_streak],  # 현재 성공 확률 전달
+                                            view.simulator.engrave_success)  # 각인 결과 전달
+                    if view.simulator.total_attempts >= 30:
+                        view.embed.on_eng_finish(view.simulator.engrave_success)
+                    await view.response.edit(view=view, embed=view.embed)
+                    await interaction.response.defer()
 
             async def on_error(self, interaction: Interaction, error: Exception) -> None:
                 await interaction.response.send_message(f"오류 발생\n```{type(error).__name__} - {error}```")
@@ -293,11 +297,12 @@ class LoaCommands(commands.Cog):
         class StoneView(discord.ui.View):
             children: List[StoneButton]
 
-            def __init__(self):
+            def __init__(self, stone_owner: int):
                 super(StoneView, self).__init__(timeout=120)
                 self.response = None
                 self.simulator = StoneSimulator()
                 self.embed = StoneEmbed()
+                self.stone_owner = stone_owner
                 for i, j in enumerate(["각인1", "각인2", "디버프"]):
                     self.add_item(StoneButton(i, j))
 
@@ -311,7 +316,7 @@ class LoaCommands(commands.Cog):
                     f"Error occurred at {item}\n```{type(error).__name__} - {error}```")
                 traceback.print_tb(error.__traceback__)
 
-        view = StoneView()
+        view = StoneView(interaction.user.id)
         await interaction.response.send_message(view=view, embed=view.embed)
         view.response = await interaction.original_response()
 

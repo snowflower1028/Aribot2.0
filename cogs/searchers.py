@@ -1,6 +1,7 @@
 import requests
 import asyncio
 import csv
+import logging
 from urllib.parse import unquote
 from bs4 import BeautifulSoup
 from googleapiclient.discovery import build
@@ -12,6 +13,14 @@ from discord.ext import commands
 GOOGLE_API_KEY = '***REMOVED***'
 COVID_API_KEY = unquote('***REMOVED***')
 TEST_GUILD = discord.Object(667808218910556161)
+
+# 로거 설정
+logger = logging.getLogger(__name__)
+logger.setLevel(level=logging.INFO)
+formatter = logging.Formatter('[%(asctime)s][%(levelname)s|%(filename)s:%(lineno)s] >> %(message)s')
+ch = logging.StreamHandler()
+ch.setFormatter(formatter)
+logger.addHandler(ch)
 
 
 class SearchCommands(commands.Cog):
@@ -129,7 +138,7 @@ class SearchCommands(commands.Cog):
 
                 return True
             except Exception as e:
-                print(f"{type(e).__name__} - {e}")
+                logger.warning(f"{type(e).__name__} - {e}")
                 return False
 
         def corona_data_csv_reader():
@@ -148,7 +157,7 @@ class SearchCommands(commands.Cog):
                 corona_data_table_temp.append(line)
 
             corona_data_csv_read.close()
-            print('COVID-19 data successfully read')
+            logger.info('COVID-19 data successfully read')
             return corona_data_table_temp  # 데이터 담은 리스트 반환
 
         def embed_maker():  # 출력할 embed 만드는 함수, Class 로 대체할 수 있지 않을까?
@@ -180,19 +189,19 @@ class SearchCommands(commands.Cog):
             if corona_data_table[0][0] == str(search_end_date):  # 맞다면 바로 데이터로 embed 제작
                 embed = embed_maker()
             else:
-                print("코로나19 데이터와 현재 날짜가 일치하지 않음.\n")  # 다르면 새로운 데이터 받아오기 시도
+                logger.info("코로나19 데이터와 현재 날짜가 일치하지 않음.\n")  # 다르면 새로운 데이터 받아오기 시도
                 corona_parser(search_start_date, search_end_date)
                 corona_data_table = corona_data_csv_reader()
                 embed = embed_maker()
 
         except IndexError:  # 받아온 데이터가 비어서 오류 발생할 경우 새 데이터 받아오기 시도
-            print("코로나19 데이터가 존재하지 않음\n")
+            logger.warning("코로나19 데이터가 존재하지 않음\n")
             corona_parser(search_start_date, search_end_date)
             corona_data_table = corona_data_csv_reader()
             embed = embed_maker()
 
         except Exception as e:  # 그래도 실패할 경우 그냥 포기
-            print(e)
+            logger.warning(e)
             embed = discord.Embed(title="코로나19 데이터 다운로드 실패\n")
 
         # 질병관리청 바로가기 버튼을 채팅에 보내주기 위해 버튼 정의 후 view 만들어서 추가
@@ -201,7 +210,7 @@ class SearchCommands(commands.Cog):
         await interaction.response.send_message(embed=embed, view=view)
 
     @app_commands.command(name='롤', description='소환사의 롤 전적을 가져옵니다.')
-    @app_commands.guilds(TEST_GUILD)
+    @app_commands.guilds(TEST_GUILD)  # 완성 안 한 기능이라서 우선 테스트 길드에서만 사용 가능하게 설정해둠.
     async def lol_search(self, interaction: Interaction, *, name: str) -> None:
         tier_colour = {
             "Unranked": 0xFFFFFF,

@@ -341,6 +341,7 @@ class LoaCommands(commands.Cog):
                 for child in self.children:
                     child.disabled = True
                     child.style = discord.ButtonStyle.grey
+                await self.response.edit(view=self, embed=self.embed)
 
             async def on_error(self, interaction: Interaction, error: Exception, item) -> None:
                 await interaction.response.send_message(

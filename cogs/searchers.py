@@ -1,6 +1,7 @@
 import requests
 import asyncio
 import csv
+import os
 from urllib.parse import unquote
 from bs4 import BeautifulSoup
 from googleapiclient.discovery import build
@@ -9,8 +10,8 @@ from datetime import datetime, timezone, timedelta
 from discord import app_commands, Interaction
 from discord.ext import commands
 
-GOOGLE_API_KEY = '***REMOVED***'
-COVID_API_KEY = unquote('***REMOVED***')
+GOOGLE_API_KEY = os.environ['GOOGLE_API_KEY']
+COVID_API_KEY = unquote(os.environ['COVID_API_KEY'])
 TEST_GUILD = discord.Object(667808218910556161)
 
 

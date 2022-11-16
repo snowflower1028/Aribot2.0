@@ -1,7 +1,7 @@
 import asyncio, aiohttp, discord, logging, os
 from typing import Optional, Literal
 from discord.ext import commands, tasks
-from discord import Intents
+from discord import app_commands, Interaction, Intents
 
 TOKEN = os.environ['TOKEN']
 MY_GUILD = discord.Object(id=667808218910556161)

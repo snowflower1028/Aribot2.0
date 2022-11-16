@@ -1,8 +1,7 @@
 import asyncio, aiohttp, discord, logging, os
 from typing import Optional, Literal
 from discord.ext import commands, tasks
-from discord import app_commands, Interaction, Intents
-#  from keep_alive import keep_alive
+from discord import Intents
 
 TOKEN = os.environ['TOKEN']
 MY_GUILD = discord.Object(id=667808218910556161)
@@ -55,14 +54,13 @@ bot = Bot()
 
 @bot.command(name='sync')
 @commands.is_owner()
-@commands.guild_only()
-async def sync(ctx: commands.Context, spec: Optional[Literal["~", "*", "^"]] = None) -> None:
-    if spec == "~":
+async def sync(ctx: commands.Context, spec: Optional[Literal["here", "copy", "del"]] = None) -> None:
+    if spec == "here":
         synced = await ctx.bot.tree.sync(guild=ctx.guild)
-    elif spec == "*":
+    elif spec == "copy":
         ctx.bot.tree.copy_global_to(guild=ctx.guild)
         synced = await ctx.bot.tree.sync(guild=ctx.guild)
-    elif spec == "^":
+    elif spec == "del":
         ctx.bot.tree.clear_commands(guild=ctx.guild)
         await ctx.bot.tree.sync(guild=ctx.guild)
         synced = []
@@ -78,7 +76,6 @@ async def sync(ctx: commands.Context, spec: Optional[Literal["~", "*", "^"]] = N
 
 @bot.command(name='reload')
 @commands.is_owner()
-@commands.guild_only()
 async def cog_reload(ctx: commands.Context, *, cog: str):
     try:
         await bot.unload_extension(f"cogs.{cog}")
@@ -89,5 +86,19 @@ async def cog_reload(ctx: commands.Context, *, cog: str):
     else:
         await ctx.send(f"Cog reloaded successfully: cogs.{cog} has been reloaded")
         logger.info(f"Cog reloaded successfully: cogs.{cog} has been reloaded")
+    finally:
+        return
+
+
+@bot.command(name='server')
+@commands.is_owner()
+async def server_count(ctx: commands.Context) -> None:
+    try:
+        await ctx.send(f"현재 {len(bot.guilds)}개의 서버에서 온라인")
+    except Exception as e:
+        await ctx.send(f"**서버 카운트 중 오류 발생**\n```{type(e).__name__} - {e}```")
+        logger.warning(f"Server count failed: {type(e).__name__} - {e}")
+    finally:
+        return
 
 bot.run(TOKEN)

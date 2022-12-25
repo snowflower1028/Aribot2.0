@@ -2,6 +2,7 @@ import requests
 import asyncio
 import csv
 import os
+import sys
 import logging
 from urllib.parse import unquote
 from bs4 import BeautifulSoup
@@ -11,17 +12,13 @@ from datetime import datetime, timezone, timedelta
 from discord import app_commands, Interaction
 from discord.ext import commands
 
+sys.path.append(os.path.dirname(os.path.abspath(os.path.dirname(__file__))))
 GOOGLE_API_KEY = os.environ['GOOGLE_API_KEY']
 COVID_API_KEY = unquote(os.environ['COVID_API_KEY'])
 TEST_GUILD = discord.Object(667808218910556161)
 
 # 로거 설정
 logger = logging.getLogger(__name__)
-logger.setLevel(level=logging.INFO)
-formatter = logging.Formatter('[%(asctime)s][%(levelname)s|%(filename)s:%(lineno)s] >> %(message)s')
-ch = logging.StreamHandler()
-ch.setFormatter(formatter)
-logger.addHandler(ch)
 
 
 class SearchCommands(commands.Cog):
@@ -31,6 +28,7 @@ class SearchCommands(commands.Cog):
     @app_commands.command(name="이미지", description='구글에서 이미지 검색 결과를 가져옵니다.')
     @app_commands.describe(content='검색 할 내용을 입력하세요')
     async def google_image_search(self, interaction: Interaction, content: str):
+        logger.info("infomation")
         try:
             service = build("customsearch", "v1", developerKey=GOOGLE_API_KEY)  # 구글 이미지 서비스 키
             res = service.cse().list(q=content,
@@ -114,7 +112,7 @@ class SearchCommands(commands.Cog):
                       'numOfRows': '1',
                       'startCreateDt': '{}'.format(start_date),
                       'endCreateDt': '{}'.format(end_date)}
-            print("Retrieving new COVID-19 data from MOHW")
+            logger.info("Retrieving new COVID-19 data from MOHW")
 
             try:
                 req = requests.get(url, params=params)
@@ -244,7 +242,75 @@ class SearchCommands(commands.Cog):
         print(temp)
 
 
+@app_commands.context_menu(name='번역')
+async def translate(interaction: Interaction, message: discord.Message) -> None:
+    from functions.translation import Translator
+    translator = Translator()
+
+    class SourceSelect(discord.ui.Select):
+        def __init__(self):
+            for i in ["자동 인식"] + translator.languages.keys():
+                self.add_option(label=i, value=translator.languages[i])
+            super().__init__(custom_id="source",
+                             placeholder='원본의 언어',
+                             min_values=1,
+                             max_values=1
+                             )
+            self.source_lang = "자동 인식"
+
+        async def callback(self, interaction: Interaction):
+            if self.values[0] == "자동 인식":
+                self.source_lang = translator.detect(message.content)['language']
+            else:
+                self.source_lang = self.values[0]
+            await interaction.response.defer()
+
+    class TargetSelect(discord.ui.Select):
+        def __init__(self):
+            for i in translator.languages.keys():
+                self.add_option(label=i, value=translator.languages[i])
+            super().__init__(custom_id="target",
+                             placeholder='번역할 언어',
+                             min_values=1,
+                             max_values=1
+                             )
+
+        async def callback(self, interaction: Interaction):
+            await interaction.response.defer()
+
+    class TranslateEmbed(discord.Embed):
+        def __init__(self):
+            super().__init__(title="번역 중..")
+            self.add_field(name="원본", value=message.content)
+            self.add_field(name="번역", value="번역 중입니다..")
+            self.set_footer(text="번역에 시간이 걸릴 수 있어요. 잠시만 기다려주세요.")
+
+    class TranslateButton(discord.ui.Button):
+        view: TranslatorView = self.view
+
+        def __init__(self):
+            super().__init__(label='선택 완료', style=discord.ButtonStyle.primary, custom_id="translate")
+
+        async def callback(self, interaction: Interaction):
+            result = translator.translate(message.content, view.children[0].values[0], source_select.source_lang)
+            await interaction.response.send_message()
+
+    class TranslatorView(discord.ui.View):
+        children = [SourceSelect(), TargetSelect(), TranslateButton()]
+
+        def __init__(self):
+            super().__init__()
+            self.add_item(SourceSelect())
+            self.add_item(TargetSelect())
+            self.add_item(TranslateButton())
+
+    translated = translator.translate(message.content, source_lang['language'], "en")
+    await interaction.response.send_message(f"번역 결과: {translated['translatedText']}")
+    return
+
+
 # Function to add cogs to bot command tree
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(SearchCommands(bot))
+    bot.tree.add_command(translate)
 

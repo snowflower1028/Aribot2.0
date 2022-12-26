@@ -24,3 +24,7 @@ class Translator:
 
     def detect(self, text):
         return self.translate_client.detect_language(text)
+
+tr = Translator()
+
+print(tr.detect("안녕하세요")['language'])

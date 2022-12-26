@@ -249,51 +249,63 @@ async def translate(interaction: Interaction, message: discord.Message) -> None:
 
     class SourceSelect(discord.ui.Select):
         def __init__(self):
-            for i in ["자동 인식"] + translator.languages.keys():
-                self.add_option(label=i, value=translator.languages[i])
+            options = [discord.SelectOption(label='자동 인식', value='자동 인식')]
+            for i in list(translator.languages.keys()):
+                options.append(discord.SelectOption(label=i, value=translator.languages[i]))
             super().__init__(custom_id="source",
                              placeholder='원본의 언어',
                              min_values=1,
-                             max_values=1
+                             max_values=1,
+                             options=options
                              )
-            self.source_lang = "자동 인식"
 
         async def callback(self, interaction: Interaction):
+            assert self.view is not None
+            view: TranslatorView = self.view
+
             if self.values[0] == "자동 인식":
-                self.source_lang = translator.detect(message.content)['language']
+                self.view.lang["source"] = translator.detect(message.content)['language']
             else:
-                self.source_lang = self.values[0]
+                self.view.lang["source"] = self.values[0]
+
             await interaction.response.defer()
 
     class TargetSelect(discord.ui.Select):
         def __init__(self):
+            options = []
             for i in translator.languages.keys():
-                self.add_option(label=i, value=translator.languages[i])
+                options.append(discord.SelectOption(label=i, value=translator.languages[i]))
             super().__init__(custom_id="target",
                              placeholder='번역할 언어',
                              min_values=1,
-                             max_values=1
+                             max_values=1,
+                             options=options
                              )
 
         async def callback(self, interaction: Interaction):
+            assert self.view is not None
+            view: TranslatorView = self.view
+
+            self.view.lang["target"] = self.values[0]
             await interaction.response.defer()
 
     class TranslateEmbed(discord.Embed):
-        def __init__(self):
-            super().__init__(title="번역 중..")
-            self.add_field(name="원본", value=message.content)
-            self.add_field(name="번역", value="번역 중입니다..")
-            self.set_footer(text="번역에 시간이 걸릴 수 있어요. 잠시만 기다려주세요.")
+        def __init__(self, variables: dict):
+            super().__init__(title=f"번역: {variables['target']} -> {variables['source']}")
+            self.add_field(name="원본", value=variables["result"]['input'], inline=False)
+            self.add_field(name="번역", value=variables["result"]['translatedText'], inline=False)
+            self.set_footer(text="Powered by Google Cloud Translation")
 
     class TranslateButton(discord.ui.Button):
-        view: TranslatorView = self.view
-
         def __init__(self):
             super().__init__(label='선택 완료', style=discord.ButtonStyle.primary, custom_id="translate")
 
         async def callback(self, interaction: Interaction):
-            result = translator.translate(message.content, view.children[0].values[0], source_select.source_lang)
-            await interaction.response.send_message()
+            assert self.view is not None
+            view: TranslatorView = self.view
+
+            self.view.lang["result"] = translator.translate(message.content, self.view.lang['source'], self.view.lang['target'])
+            await interaction.response.send_message(embeds=[TranslateEmbed(view.lang)])
 
     class TranslatorView(discord.ui.View):
         children = [SourceSelect(), TargetSelect(), TranslateButton()]
@@ -303,9 +315,9 @@ async def translate(interaction: Interaction, message: discord.Message) -> None:
             self.add_item(SourceSelect())
             self.add_item(TargetSelect())
             self.add_item(TranslateButton())
+            self.lang = {"source": "en", "target": "ko", "result": "번역 중입니다.."}
 
-    translated = translator.translate(message.content, source_lang['language'], "en")
-    await interaction.response.send_message(f"번역 결과: {translated['translatedText']}")
+    await interaction.response.send_message(view=TranslatorView(), ephemeral=True)
     return
 
 

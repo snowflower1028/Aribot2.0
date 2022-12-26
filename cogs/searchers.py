@@ -291,7 +291,7 @@ async def translate(interaction: Interaction, message: discord.Message) -> None:
 
     class TranslateEmbed(discord.Embed):
         def __init__(self, variables: dict):
-            super().__init__(title=f"번역: {variables['target']} -> {variables['source']}")
+            super().__init__(title=f"번역: {variables['source']} -> {variables['target']}")
             self.add_field(name="원본", value=variables["result"]['input'], inline=False)
             self.add_field(name="번역", value=variables["result"]['translatedText'], inline=False)
             self.set_footer(text="Powered by Google Cloud Translation")

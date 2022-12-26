@@ -1,5 +1,6 @@
 asyncio
 google-api-python-client
+google-cloud-translation
 git+https://github.com/Rapptz/discord.py
 beautifulsoup4
 requests

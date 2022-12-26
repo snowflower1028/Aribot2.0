@@ -312,10 +312,8 @@ async def translate(interaction: Interaction, message: discord.Message) -> None:
             assert self.view is not None
             view: TranslatorView = self.view
 
-            try:
-                self.view.lang["result"] = translator.translate(message.content, self.view.lang['source'], self.view.lang['target'])
-            except Exception as e:
-                self.view.lang["result"] = {"translatedText": f"번역 실패{type(e).__name__} - {e}", 'input': message.content}
+            # 에러 핸들러는 translator.py에 있음
+            self.view.lang["result"] = translator.translate(message.content, self.view.lang['source'], self.view.lang['target'])
             await interaction.response.send_message(embeds=[TranslateEmbed(view.lang)])
 
     class TranslatorView(discord.ui.View):

@@ -12,6 +12,7 @@ from datetime import datetime, timezone, timedelta
 from discord import app_commands, Interaction
 from discord.ext import commands
 
+# 얘는 뭔가요? 번역기가 들어있는 폴더를 가리킵니다.
 sys.path.append(os.path.dirname(os.path.abspath(os.path.dirname(__file__))))
 GOOGLE_API_KEY = os.environ['GOOGLE_API_KEY']
 COVID_API_KEY = unquote(os.environ['COVID_API_KEY'])
@@ -318,7 +319,8 @@ async def translate(interaction: Interaction, message: discord.Message) -> None:
 
             # 에러 핸들러는 translator.py에 있음
             self.view.lang["result"] = translator.translate(message.content, self.view.lang['source'], self.view.lang['target'])
-            await interaction.response.send_message(embeds=[TranslateEmbed(view.lang)])
+            await message.reply(embeds=[TranslateEmbed(view.lang)])
+            await interaction.response.defer()
 
     class TranslatorView(discord.ui.View):
         """
@@ -347,4 +349,3 @@ async def translate(interaction: Interaction, message: discord.Message) -> None:
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(SearchCommands(bot))
     bot.tree.add_command(translate)
-

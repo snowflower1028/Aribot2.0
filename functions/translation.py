@@ -17,6 +17,17 @@ class Translator:
                           "러시아어": "ru",
                           "아랍어": "ar"
                           }
+        self.emoji = {"ko": ["한국어", "🇰🇷"],
+                      "en": ["영어", "🇬🇧"],
+                      "ja": ["일본어", "🇯🇵"],
+                      "zh-CN": ["중국어 간체", "🇨🇳"],
+                      "zh-TW": ["중국어 번체", "🇨🇳"],
+                      "es": ["스페인어", "🇪🇸"],
+                      "fr": ["프랑스어", "🇫🇷"],
+                      "de": ["독일어", "🇩🇪"],
+                      "ru": ["러시아어", "🇷🇺"],
+                      "ar": ["아랍어", "🇸🇦"]
+                      }
         self.translate_client = translate.Client()
 
     def translate(self, text, source, target):

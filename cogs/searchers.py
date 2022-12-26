@@ -256,7 +256,7 @@ async def translate(interaction: Interaction, message: discord.Message) -> None:
             for i in list(translator.languages.keys()):
                 options.append(discord.SelectOption(label=i, value=translator.languages[i]))
             super().__init__(custom_id="source",
-                             placeholder='원본의 언어',
+                             placeholder='원문의 언어',
                              min_values=1,
                              max_values=1,
                              options=options
@@ -268,8 +268,10 @@ async def translate(interaction: Interaction, message: discord.Message) -> None:
 
             if self.values[0] == "자동 인식":  # 유저가 자동인식을 선택한 경우 언어를 자동으로 인식
                 self.view.lang["source"] = translator.detect(message.content)['language']
+                self.view.lang["source_emo"] = translator.emoji[self.view.lang['source']]
             else:
                 self.view.lang["source"] = self.values[0]
+                self.view.lang["source_emo"] = translator.emoji[self.values[0]]
 
             await interaction.response.defer()
 
@@ -290,13 +292,15 @@ async def translate(interaction: Interaction, message: discord.Message) -> None:
             view: TranslatorView = self.view
 
             self.view.lang["target"] = self.values[0]
+            self.view.lang["target_emo"] = translator.emoji[self.values[0]]
             await interaction.response.defer()
 
     class TranslateEmbed(discord.Embed):
         def __init__(self, variables: dict):
-            super().__init__(title=f"번역: {variables['source']} -> {variables['target']}")
-            self.add_field(name="원본", value=variables["result"]['input'], inline=False)
-            self.add_field(name="번역", value=variables["result"]['translatedText'], inline=False)
+            super().__init__(title=f"{variables['source_emo'][1]}{variables['source_emo'][0]} ({variables['source']}) ➨ {variables['target_emo'][1]}{variables['target_emo'][0]} ({variables['target']})")
+            self.add_field(name="원문", value=variables["result"]['input'], inline=False)
+            self.add_field(name="번역문", value=variables["result"]['translatedText'], inline=False)
+            self.set_author(name="번역된 결과는 다음과 같아요")
             self.set_footer(text="Powered by Google Cloud Translation")
 
     class TranslateButton(discord.ui.Button):
@@ -328,7 +332,12 @@ async def translate(interaction: Interaction, message: discord.Message) -> None:
             self.add_item(SourceSelect())
             self.add_item(TargetSelect())
             self.add_item(TranslateButton())
-            self.lang = {"source": "en", "target": "ko", "result": "번역 중입니다.."}  # 임베드 만들 때 넘겨줄 변수들
+            self.lang = {"source": "en",
+                         "target": "ko",
+                         "result": "번역 중입니다..",
+                         "source_emo": translator.emoji["en"],
+                         "target_emo": translator.emoji["ko"]
+                         }  # 임베드 만들 때 넘겨줄 변수들
 
     await interaction.response.send_message(view=TranslatorView(), ephemeral=True)
     return

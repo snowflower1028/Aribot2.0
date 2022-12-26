@@ -1,4 +1,5 @@
 from google.cloud import translate_v2 as translate
+from typing import Dict
 import os
 
 
@@ -28,13 +29,28 @@ class Translator:
                       "ru": ["러시아어", "🇷🇺"],
                       "ar": ["아랍어", "🇸🇦"]
                       }
+        # 왜 이렇게 했나요? 왜냐면 자동 인식을 하는 경우 유저의 입력 != 대상 언어이기 때문에
+        # dict key 받느니 그냥 하나 더 만들어두고 이모지랑 같이 내보내는게 좋을 듯 해서 (귀찮아서)
         self.translate_client = translate.Client()
 
-    def translate(self, text, source, target):
+    def translate(self, text: str, source: str, target: str) -> Dict[str, str]:
+        """
+        Google Cloud Translation API를 이용해 번역합니다.
+        번역 실패한 경우 translatedText에 에러가 들어감.
+        :param text: 번역할 문장
+        :param source: 번역할 원문의 언어
+        :param target: 번역할 대상 언어
+        :return: Dict[translatedText: str, input: str]
+        """
         try:
             return self.translate_client.translate(text, source_language=source, target_language=target)
         except Exception as e:
             return {"translatedText": f"```번역 실패\n{type(e).__name__} - {e}```", 'input': text}
 
-    def detect(self, text):
+    def detect(self, text: str) -> Dict:
+        """
+        입력된 문장의 언어를 반환
+        :param text: 언어를 확인할 문장
+        :return: Dict[language: str, confidence: float, isReliable: bool, input: str]
+        """
         return self.translate_client.detect_language(text)

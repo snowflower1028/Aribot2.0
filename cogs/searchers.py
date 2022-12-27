@@ -242,6 +242,88 @@ class SearchCommands(commands.Cog):
         temp = soup.find("div", class_="table_summary").find_all("br")
         print(temp)
 
+    @app_commands.command(name='번역', description='입력한 문장을 번역합니다.')
+    async def translate(self, interaction: Interaction, *, text: str) -> None:
+        from functions.translation import Translator
+        translator = Translator()
+        result = {"source": "", "target": "", "result": {}}
+        who_used_this = interaction.user.id
+
+        try:
+            result["source"] = translator.detect(text)['language']
+        except Exception as e:
+            print(f"번역기 오류{type(e).__name__} - {e}")
+            await interaction.response.send_message(f"번역기 접속에 실패했어요..\n```{type(e).__name__} - {e}```")
+            return
+
+        class TargetSelect(discord.ui.Select):
+            def __init__(self):
+                options = []
+                for i in translator.languages.keys():
+                    options.append(discord.SelectOption(label=i, value=translator.languages[i]))
+                super().__init__(custom_id="target",
+                                 placeholder='번역할 언어',
+                                 min_values=1,
+                                 max_values=1,
+                                 options=options
+                                 )
+
+            async def callback(self, interaction: Interaction):
+                if interaction.user.id != who_used_this:
+                    return
+                result["target"] = self.values[0]
+                await interaction.response.defer()
+
+        class TranslateEmbed(discord.Embed):
+            def __init__(self, variables: dict):
+                super().__init__(
+                    title=f"{translator.emoji[result['source']][0]}{translator.emoji[result['source']][1]} ({result['source']}) "
+                          f"➨ "
+                          f"{translator.emoji[result['target']][0]}{translator.emoji[result['target']][1]} ({result['target']})")
+                self.add_field(name="원문", value=result["result"]['input'], inline=False)
+                self.add_field(name="번역문", value=result["result"]['translatedText'], inline=False)
+                self.set_author(name="번역된 결과는 다음과 같아요")
+                self.set_footer(text="Powered by Google Cloud Translation")
+
+        class TranslateButton(discord.ui.Button):
+            def __init__(self):
+                super().__init__(label='번역하기', style=discord.ButtonStyle.primary, custom_id="translate")
+
+            async def callback(self, interaction: Interaction):
+                """
+                버튼이 눌리면 result에 저장된 언어를 번역기에 넣어 번역을 시도하고 번역된 내용을 임베드로 보여줌
+                :param interaction:
+                :return:
+                """
+                # 에러 핸들러는 translator.py에 있음
+                result["result"] = translator.translate(text, result['source'], result['target'])
+                await interaction.response.send_message(embeds=[TranslateEmbed(result)])
+
+        class TranslatorView(discord.ui.View):
+            """
+            번역기 뷰
+            처음에 뷰를 출력 -> 번역할 언어 선택 -> 번역 버튼 누르면 번역 결과 출력
+            """
+            children = [TargetSelect(), TranslateButton()]
+
+            def __init__(self):
+                super().__init__()
+                self.add_item(TargetSelect())
+                self.add_item(TranslateButton())
+                self.response = None
+                self.timeout = 60
+
+            async def on_timeout(self) -> None:  # 타임 아웃 된 경우 실행됨
+                for child in self.children:  # 모든 버튼에 대해서 다음 실행
+                    child.disabled = True
+                    child.style = discord.ButtonStyle.grey
+                await self.response.edit(view=self)  # 바꾼 내역으로 내용 최신화
+
+        view = TranslatorView()
+        await interaction.response.send_message(f"입력된 문장: `{text}`\n감지된 언어: `{translator.emoji[result['source']][0]}`"
+                                                f"\n\n번역할 언어를 선택해주세요.", view=view, ephemeral=True)
+        view.response = await interaction.original_response()
+
 
 @app_commands.context_menu(name='번역')
 async def translate(interaction: Interaction, message: discord.Message) -> None:
@@ -306,7 +388,7 @@ async def translate(interaction: Interaction, message: discord.Message) -> None:
 
     class TranslateButton(discord.ui.Button):
         def __init__(self):
-            super().__init__(label='선택 완료', style=discord.ButtonStyle.primary, custom_id="translate")
+            super().__init__(label='번역하기', style=discord.ButtonStyle.primary, custom_id="translate")
 
         async def callback(self, interaction: Interaction):
             """
@@ -340,8 +422,17 @@ async def translate(interaction: Interaction, message: discord.Message) -> None:
                          "source_emo": translator.emoji["en"],
                          "target_emo": translator.emoji["ko"]
                          }  # 임베드 만들 때 넘겨줄 변수들
+            self.response = None
 
-    await interaction.response.send_message(view=TranslatorView(), ephemeral=True)
+        async def on_timeout(self) -> None:  # 타임 아웃 된 경우 실행됨
+            for child in self.children:  # 모든 버튼에 대해서 다음 실행
+                child.disabled = True
+                child.style = discord.ButtonStyle.grey
+            await self.response.edit(view=self)  # 바꾼 내역으로 내용 최신화
+
+    view = TranslatorView()
+    await interaction.response.send_message(view=view, ephemeral=True)
+    view.response = await interaction.original_response()
     return
 
 

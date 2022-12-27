@@ -1,4 +1,5 @@
 from google.cloud import translate_v2 as translate
+import html
 from typing import Dict
 import os
 
@@ -43,7 +44,9 @@ class Translator:
         :return: Dict[translatedText: str, input: str]
         """
         try:
-            return self.translate_client.translate(text, source_language=source, target_language=target)
+            temp = self.translate_client.translate(text, source_language=source, target_language=target)
+            # 결과가 가끔 decode되지 않던 것은 html 형식이어서 그랬음.
+            return {"translatedText": html.unescape(temp["translatedText"]), "input": html.unescape(temp["input"])}
         except Exception as e:
             return {"translatedText": f"```번역 실패\n{type(e).__name__} - {e}```", 'input': text}
 
@@ -54,3 +57,7 @@ class Translator:
         :return: Dict[language: str, confidence: float, isReliable: bool, input: str]
         """
         return self.translate_client.detect_language(text)
+
+tr = Translator()
+
+print(tr.translate("아 진짜 짜증나네", "ko", "en"))

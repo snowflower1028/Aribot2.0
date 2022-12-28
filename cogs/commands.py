@@ -334,6 +334,7 @@ class DefaultCommands(commands.Cog):
 
     @app_commands.command(name="청소", description="사용자가 보낸 메시지를 일괄 삭제합니다.")
     @app_commands.checks.bot_has_permissions(send_messages=True, manage_messages=True)
+    @app_commands.describe(amount="해당 개수 만큼의 메세지 중 사용자가 보낸 메세지를 삭제합니다.")
     async def clear_message(self, interaction: Interaction, amount: app_commands.Range[int, 1, 100] = 1):
         await interaction.response.defer(thinking=True)
         deleted = await interaction.channel.purge(limit=amount,

@@ -332,7 +332,7 @@ class DefaultCommands(commands.Cog):
 
         await interaction.response.send_message(view=InitialSelectionView(), ephemeral=True)
 
-    @app_commands.command(name="청소", description="내가 보낸 메시지를 일괄 삭제합니다.")
+    @app_commands.command(name="청소", description="사용자가 보낸 메시지를 일괄 삭제합니다.")
     @app_commands.checks.bot_has_permissions(send_messages=True, manage_messages=True)
     async def clear_message(self, interaction: Interaction, amount: app_commands.Range[int, 1, 100] = 1):
         await interaction.response.defer(thinking=True)
@@ -340,7 +340,7 @@ class DefaultCommands(commands.Cog):
                                                   check=lambda m: m.author == interaction.user,
                                                   before=interaction.created_at,
                                                   reason=f"{interaction.user}님의 요청으로 {amount}개의 메시지를 삭제합니다.")
-        await interaction.followup.send(f"{len(deleted)}개의 메시지를 삭제했습니다.", ephemeral=True)
+        await interaction.followup.send(f"`{amount}`개의 메세지 중 `{len(deleted)}`개의 {interaction.user.mention}님이 보낸 메시지를 삭제했습니다.", ephemeral=True)
 
     @clear_message.error
     async def clear_message_error(self, interaction: Interaction, error: Exception):

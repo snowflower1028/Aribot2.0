@@ -10,11 +10,6 @@ from discord.ui import Item
 
 # 로거 설정
 logger = logging.getLogger(__name__)
-logger.setLevel(level=logging.INFO)
-formatter = logging.Formatter('[%(asctime)s][%(levelname)s|%(filename)s:%(lineno)s] >> %(message)s')
-ch = logging.StreamHandler()
-ch.setFormatter(formatter)
-logger.addHandler(ch)
 
 TEST_GUILD = discord.Object(667808218910556161)
 
@@ -336,6 +331,28 @@ class DefaultCommands(commands.Cog):
                 traceback.print_tb(error.__traceback__)
 
         await interaction.response.send_message(view=InitialSelectionView(), ephemeral=True)
+
+    @app_commands.command(name="청소", description="내가 보낸 메시지를 일괄 삭제합니다.")
+    @app_commands.checks.bot_has_permissions(send_messages=True, manage_messages=True)
+    async def clear_message(self, interaction: Interaction, amount: app_commands.Range[int, 1, 100] = 1):
+        await interaction.response.defer(thinking=True)
+        deleted = await interaction.channel.purge(limit=amount,
+                                                  check=lambda m: m.author == interaction.user,
+                                                  before=interaction.created_at,
+                                                  reason=f"{interaction.user}님의 요청으로 {amount}개의 메시지를 삭제합니다.")
+        await interaction.followup.send(f"{len(deleted)}개의 메시지를 삭제했습니다.", ephemeral=True)
+
+    @clear_message.error
+    async def clear_message_error(self, interaction: Interaction, error: Exception):
+        if isinstance(error, commands.MissingRequiredArgument):
+            await interaction.response.send_message("청소할 메시지 개수를 입력해주세요.", ephemeral=True)
+        elif isinstance(error, commands.BadArgument):
+            await interaction.response.send_message("청소할 메시지 개수는 1 이상 100이하의 정수여야 합니다.", ephemeral=True)
+        elif isinstance(error, commands.BotMissingPermissions):
+            await interaction.response.send_message("봇에게 메시지를 보내거나 메시지를 삭제할 권한이 필요합니다.", ephemeral=True)
+        else:
+            await interaction.response.send_message(f"Error occurred\n```{type(error).__name__} - {error}```")
+            traceback.print_tb(error.__traceback__)
 
 
 async def setup(bot: commands.Bot) -> None:

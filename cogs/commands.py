@@ -21,15 +21,18 @@ class DefaultCommands(commands.Cog):
     @app_commands.command(name="안녕", description='안녕!')
     async def hello_kor(self, interaction: Interaction) -> None:
         server_time = datetime.now(timezone.utc)
+        server_count = self.bot.guilds
         await interaction.response.send_message(f"안녕, {interaction.user.display_name}!\n"
                                                 f"`API 레이턴시 {round(self.bot.latency * 1000)}ms, "
-                                                f"Gateway 레이턴시 [측정중]sec`")
+                                                f"Gateway 레이턴시 [측정중]sec"
+                                                f", 연결된 서버 {server_count}개`")
         message_sent = await interaction.original_response()
         ping = message_sent.created_at - server_time
         print(ping.microseconds)
         await message_sent.edit(content=f"안녕, {interaction.user.display_name}!\n"
                                         f"`Gateway 레이턴시 {round(self.bot.latency * 1000)}ms, "
-                                        f"API 레이턴시 {ping.seconds}sec {str(ping.microseconds)[:3]}ms`")
+                                        f"API 레이턴시 {ping.seconds}sec {str(ping.microseconds)[:3]}ms,"
+                                        f", 연결된 서버 {server_count}개`")
         return
 
     @app_commands.command(name="프로필", description='유저의 프로필을 불러옵니다.')

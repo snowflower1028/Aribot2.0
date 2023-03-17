@@ -31,8 +31,8 @@ class DefaultCommands(commands.Cog):
         print(ping.microseconds)
         await message_sent.edit(content=f"안녕, {interaction.user.display_name}!\n"
                                         f"`Gateway 레이턴시 {round(self.bot.latency * 1000)}ms, "
-                                        f"API 레이턴시 {ping.seconds}sec {str(ping.microseconds)[:3]}ms,"
-                                        f", 연결된 서버 {server_count}개`")
+                                        f"API 레이턴시 {ping.seconds}sec {str(ping.microseconds)[:3]}ms, "
+                                        f"연결된 서버 {server_count}개`")
         return
 
     @app_commands.command(name="프로필", description='유저의 프로필을 불러옵니다.')

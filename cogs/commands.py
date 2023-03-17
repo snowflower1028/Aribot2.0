@@ -21,7 +21,7 @@ class DefaultCommands(commands.Cog):
     @app_commands.command(name="안녕", description='안녕!')
     async def hello_kor(self, interaction: Interaction) -> None:
         server_time = datetime.now(timezone.utc)
-        server_count = len(self.bot.guilds)
+        server_count = sum(1 for i in self.bot.guilds)
         await interaction.response.send_message(f"안녕, {interaction.user.display_name}!\n"
                                                 f"`API 레이턴시 {round(self.bot.latency * 1000)}ms, "
                                                 f"Gateway 레이턴시 [측정중]sec"

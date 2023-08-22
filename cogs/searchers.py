@@ -15,7 +15,6 @@ from discord.ext import commands
 # 얘는 뭔가요? 번역기가 들어있는 폴더를 가리킵니다.
 sys.path.append(os.path.dirname(os.path.abspath(os.path.dirname(__file__))))
 GOOGLE_API_KEY = os.environ['GOOGLE_API_KEY']
-COVID_API_KEY = unquote(os.environ['COVID_API_KEY'])
 TEST_GUILD = discord.Object(667808218910556161)
 
 # 로거 설정
@@ -99,116 +98,6 @@ class SearchCommands(commands.Cog):
             await interaction.response.send_message(embed=embed)
             return
 
-    @app_commands.command(name='코로나19', description='공공데이터 포탈에서 최신 코로나19 확진자 정보를 불러옵니다.')
-    async def covid19search(self, interaction: Interaction):
-        today = datetime.now(tz=timezone(timedelta(hours=9)))
-        search_start_date = (today - timedelta(days=7)).strftime('%Y%m%d')
-        search_end_date = today.strftime('%Y%m%d')
-
-        # 공공 데이터 포탈에서 코로나19 데이터 받아오는 함수, start_date: 검색 시작하는 날 (7일 전), end_date: 검색 마지막 날 (오늘)
-        def corona_parser(start_date, end_date):
-            url = 'http://openapi.data.go.kr/openapi/service/rest/Covid19/getCovid19InfStateJson'
-            params = {'serviceKey': COVID_API_KEY,
-                      'pageNo': '1',
-                      'numOfRows': '1',
-                      'startCreateDt': '{}'.format(start_date),
-                      'endCreateDt': '{}'.format(end_date)}
-            logger.info("Retrieving new COVID-19 data from MOHW")
-
-            try:
-                req = requests.get(url, params=params)
-                soup = BeautifulSoup(req.content, "lxml-xml")  # xml 파서는 왜 쓰면 오류가 날까? -> 해결
-
-                corona_data = []  # 받아온 데이터를 넣어둘 빈 리스트, 아래 for문에서 채워짐
-                for i in soup.find_all('item'):  # xml의 모든 item은 7개 (7일 검색했으므로, 가끔 6개 날아옴 (새벽에))
-                    corona_data.append(
-                        [i.find('stateDt').string, i.find('decideCnt').string, i.find('deathCnt').string])
-                    # statEdt: 해당 날짜, decideCnt: 누적 확진 건수, deathCnt: 누적 사망 건수
-
-                # 총 7일의 누적 확진 건 수 이므로, 매일 신규 확진자수를 구하기 위해 하루와 그 다음 날의 누적 확진건수 차를 구함
-                for i in range(len(corona_data) - 1):
-                    # 해당 날짜에 해당하는 부분에 신규 확진건수 계산하여 append
-                    corona_data[i].append(int(corona_data[i][1]) - int(corona_data[i + 1][1]))
-                del corona_data[-1]  # 마지막 데이터는 의미 없으므로 제거
-
-                with open('data/coronadata.csv', 'w', encoding='utf-8', newline='') as f:  # csv 파일에 데이터 새로 입력 후 저장
-                    wr = csv.writer(f)
-                    for row in corona_data:
-                        wr.writerow(row)
-
-                return True
-            except Exception as e:
-                logger.warning(f"{type(e).__name__} - {e}")
-                return False
-
-        def corona_data_csv_reader():
-            # csv 읽어오는 것을 시도, 만약 없다면 파싱 실행하여 csv 파일 만들고 시작
-            try:
-                corona_data_csv_read = open('data/coronadata.csv', 'r', encoding='UTF-8')
-            except FileNotFoundError:
-                corona_parser(search_start_date, search_end_date)
-                corona_data_csv_read = open('data/coronadata.csv', 'r', encoding='UTF-8')
-
-            corona_data_csv = csv.reader(corona_data_csv_read)
-
-            corona_data_table_temp = []
-
-            for line in corona_data_csv:  # 받아온 데이터를 리스트에 기록
-                corona_data_table_temp.append(line)
-
-            corona_data_csv_read.close()
-            logger.info('COVID-19 data successfully read')
-            return corona_data_table_temp  # 데이터 담은 리스트 반환
-
-        def embed_maker():  # 출력할 embed 만드는 함수, Class 로 대체할 수 있지 않을까?
-            today_description = '{}년 {}월 {}일 기준 확진자 데이터'.format(corona_data_table[0][0][:4],
-                                                                corona_data_table[0][0][4:6],
-                                                                corona_data_table[0][0][6:])
-            week_decide_description = '지난 일주일 평균: {:,}명```\n'.format(
-                (int(corona_data_table[0][1]) - int(corona_data_table[-1][1])) // len(corona_data_table))
-            days = 0
-            for i in corona_data_table:
-                week_decide_description += ' {}-{}-{} (D-{}): {:,}명 \n'.format(i[0][:4], i[0][4:6], i[0][6:], days,
-                                                                               int(i[3]))
-                days += 1
-            week_decide_description += '```'
-
-            corona_embed = discord.Embed(title='코로나19 확진자 데이터', description=today_description, color=0x00FF00)
-            corona_embed.add_field(name='신규 확진', value='{:,} 명'.format(int(corona_data_table[0][3])), inline=True)
-            corona_embed.add_field(name='누적 확진', value='{:,} 명'.format(int(corona_data_table[0][1])), inline=True)
-            corona_embed.add_field(name='누적 사망', value='{:,} 명'.format(int(corona_data_table[0][2])), inline=True)
-            corona_embed.add_field(name='최근 7일 신규 확진 수', value=week_decide_description, inline=False)
-            corona_embed.set_thumbnail(
-                url='https://cdn.discordapp.com/attachments/667808218910556167/947581730422919328/face-mask.png')
-            return corona_embed
-
-        corona_data_table = corona_data_csv_reader()
-
-        try:
-            # 받아온 데이터의 가장 최신 날짜가 오늘의 날짜와 같은지 확인
-            if corona_data_table[0][0] == str(search_end_date):  # 맞다면 바로 데이터로 embed 제작
-                embed = embed_maker()
-            else:
-                logger.info("코로나19 데이터와 현재 날짜가 일치하지 않음.\n")  # 다르면 새로운 데이터 받아오기 시도
-                corona_parser(search_start_date, search_end_date)
-                corona_data_table = corona_data_csv_reader()
-                embed = embed_maker()
-
-        except IndexError:  # 받아온 데이터가 비어서 오류 발생할 경우 새 데이터 받아오기 시도
-            logger.warning("코로나19 데이터가 존재하지 않음\n")
-            corona_parser(search_start_date, search_end_date)
-            corona_data_table = corona_data_csv_reader()
-            embed = embed_maker()
-
-        except Exception as e:  # 그래도 실패할 경우 그냥 포기
-            logger.warning(e)
-            embed = discord.Embed(title="코로나19 데이터 다운로드 실패\n")
-
-        # 질병관리청 바로가기 버튼을 채팅에 보내주기 위해 버튼 정의 후 view 만들어서 추가
-        button = discord.ui.Button(style=discord.ButtonStyle.url, label='질병관리청 정보센터', url='http://ncov.mohw.go.kr/')
-        view = discord.ui.View().add_item(button)
-        await interaction.response.send_message(embed=embed, view=view)
-
     @app_commands.command(name='롤', description='소환사의 롤 전적을 가져옵니다.')
     @app_commands.guilds(TEST_GUILD)  # 완성 안 한 기능이라서 우선 테스트 길드에서만 사용 가능하게 설정해둠.
     async def lol_search(self, interaction: Interaction, *, name: str) -> None:
@@ -235,7 +124,7 @@ class SearchCommands(commands.Cog):
         try:
             output = {"name": soup.find("span", class_="username").get_text}  # 받아온 데이터 담을 곳
         except Exception as e:
-            print(f"롤 전적 데이터 Fow.kr 접속 실패{type(e).__name__} - {e}")
+            logger.warning(f"롤 전적 데이터 Fow.kr 접속 실패{type(e).__name__} - {e}")
             await interaction.response.send_message("Fow.kr 접속에 실패하여 데이터를 받아오지 못했어요..")
             return
 

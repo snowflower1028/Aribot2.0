@@ -1,7 +1,7 @@
 import asyncio, aiohttp, discord, logging, os
 from typing import Optional, Literal
 from discord.ext import commands, tasks
-from discord import app_commands, Interaction, Intents
+from discord import Intents
 
 TOKEN = os.environ['TOKEN']
 MY_GUILD = discord.Object(id=667808218910556161)
@@ -28,7 +28,6 @@ class Bot(commands.Bot):
         ]
 
     async def setup_hook(self):
-        self.background_task.start()
         self.session = aiohttp.ClientSession()
         for ext in self.initial_extensions:
             await self.load_extension(ext)
@@ -40,6 +39,7 @@ class Bot(commands.Bot):
     @tasks.loop(minutes=10)
     async def background_task(self):
         logger.info('Running background task...')
+        await self.change_presence(activity=discord.CustomActivity(name=f"{len(self.guilds)}개 서버에서 함께해요!"))
 
     async def on_ready(self):
         print("Logged in as " + self.user.name)
@@ -47,6 +47,7 @@ class Bot(commands.Bot):
         print("----------------------------")
         print("Online on {} servers\n".format(len(self.guilds)))
         await self.tree.sync()
+        self.background_task.start()
 
 
 bot = Bot()
@@ -101,4 +102,4 @@ async def server_count(ctx: commands.Context) -> None:
     finally:
         return
 
-bot.run(TOKEN)
+bot.run(TOKEN)  # 봇 실행

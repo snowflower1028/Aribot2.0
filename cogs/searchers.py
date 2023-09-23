@@ -133,6 +133,16 @@ class SearchCommands(commands.Cog):
 
     @app_commands.command(name='번역', description='입력한 문장을 번역합니다.')
     async def translate(self, interaction: Interaction, *, text: str) -> None:
+        """
+        어떻게 작동하나요?
+        1) 명령어 실행되면 유저가 입력한 문구가 전달됨.
+        2) 입력된 문구를 구글 API에서 언어 인식
+        3) 인식한 언어와 입력된 문구를 출력하고, SelectMenu를 통해 번역할 언어 선택
+        4) Button 누르면 번역하고 임베드로 출력
+        :param interaction:
+        :param text:
+        :return:
+        """
         from functions.translation import Translator
         translator = Translator()
         result = {"source": "", "target": "", "result": {}}
@@ -166,12 +176,11 @@ class SearchCommands(commands.Cog):
         class TranslateEmbed(discord.Embed):
             def __init__(self, variables: dict):
                 super().__init__(
-                    title=f"{translator.emoji[result['source']][0]}{translator.emoji[result['source']][1]} ({result['source']}) "
-                          f"➨ "
-                          f"{translator.emoji[result['target']][0]}{translator.emoji[result['target']][1]} ({result['target']})")
-                self.add_field(name="원문", value=result["result"]['input'], inline=False)
-                self.add_field(name="번역문", value=result["result"]['translatedText'], inline=False)
-                self.set_author(name="번역된 결과는 다음과 같아요")
+                    title=f"{translator.emoji[variables['source']][0]} {translator.emoji[variables['source']][1]}"
+                          f" ➨ "
+                          f"{translator.emoji[variables['target']][0]}{translator.emoji[variables['target']][1]}")
+                self.add_field(name="원문", value=variables["result"]['input'], inline=False)
+                self.add_field(name="번역문", value=f"```{variables['result']['translatedText']}```", inline=False)
                 self.set_footer(text="Powered by Google Cloud Translation")
 
         class TranslateButton(discord.ui.Button):
@@ -269,10 +278,9 @@ async def translate(interaction: Interaction, message: discord.Message) -> None:
 
     class TranslateEmbed(discord.Embed):
         def __init__(self, variables: dict):
-            super().__init__(title=f"{variables['source_emo'][1]}{variables['source_emo'][0]} ({variables['source']}) ➨ {variables['target_emo'][1]}{variables['target_emo'][0]} ({variables['target']})")
+            super().__init__(title=f"{variables['source_emo'][1]} {variables['source_emo'][0]} ➨ {variables['target_emo'][1]} {variables['target_emo'][0]}")
             self.add_field(name="원문", value=variables["result"]['input'], inline=False)
-            self.add_field(name="번역문", value=variables["result"]['translatedText'], inline=False)
-            self.set_author(name="번역된 결과는 다음과 같아요")
+            self.add_field(name="번역문", value=f"```{variables['result']['translatedText']}```", inline=False)
             self.set_footer(text="Powered by Google Cloud Translation")
 
     class TranslateButton(discord.ui.Button):

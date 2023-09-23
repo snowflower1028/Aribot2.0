@@ -2,7 +2,7 @@ import discord
 import logging
 import random
 import traceback
-from typing import List
+from typing import List, Optional
 from datetime import datetime, timezone, timedelta
 from discord import app_commands, Interaction
 from discord.ext import commands
@@ -20,16 +20,20 @@ class DefaultCommands(commands.Cog):
 
     @app_commands.command(name="안녕", description='안녕!')
     async def hello_kor(self, interaction: Interaction) -> None:
-        server_time = datetime.now(timezone.utc)
+        message_content = f"안녕, {interaction.user.display_name}!"
+        if interaction.user.id == 304976992435044352:
+            message_content = f"안녕, {interaction.user.display_name}! 잘 지내고 있어?\n" \
+                              f"지금 한국 시간은 {datetime.now(timezone(timedelta(hours=9))).strftime('%m월 $d일 %H시 %M분')}이야~\n"
         server_count = sum(1 for i in self.bot.guilds)
-        await interaction.response.send_message(f"안녕, {interaction.user.display_name}!\n"
+        server_time = datetime.now(timezone.utc)
+        await interaction.response.send_message(f"{message_content}\n"
                                                 f"`API 레이턴시 {round(self.bot.latency * 1000)}ms, "
                                                 f"Gateway 레이턴시 [측정중]sec"
                                                 f", 연결된 서버 {server_count}개`")
         message_sent = await interaction.original_response()
         ping = message_sent.created_at - server_time
         print(ping.microseconds)
-        await message_sent.edit(content=f"안녕, {interaction.user.display_name}!\n"
+        await message_sent.edit(content=f"{message_content}\n"
                                         f"`Gateway 레이턴시 {round(self.bot.latency * 1000)}ms, "
                                         f"API 레이턴시 {ping.seconds}sec {str(ping.microseconds)[:3]}ms, "
                                         f"연결된 서버 {server_count}개`")
@@ -37,7 +41,10 @@ class DefaultCommands(commands.Cog):
 
     @app_commands.command(name="프로필", description='유저의 프로필을 불러옵니다.')
     @app_commands.describe(member='어떤 유저의 프로필을 보고 싶으신가요?')
-    async def show_profile(self, interaction: Interaction, member: discord.Member) -> None:
+    async def show_profile(self, interaction: Interaction, member: Optional[discord.Member] = None) -> None:
+        class ProfileEmbed(discord.Embed):
+            def __init__(self):
+                super().__init__(title=f"{member.display_name}")
         try:
             embed = discord.Embed(title=member.nick, description='{}'.format(member), color=0x1F75FE)
             embed.set_image(url=member.avatar)
@@ -346,7 +353,7 @@ class DefaultCommands(commands.Cog):
                                                   reason=f"{interaction.user}님의 요청으로 {amount}개의 메시지를 삭제합니다.")
         await interaction.followup.send(f"`{amount}`개의 메세지 중 `{len(deleted)}`개의 {interaction.user.mention}님이 보낸 메시지를 삭제했습니다.", ephemeral=True)
 
-    @clear_message.error
+    @clear_message.error  # 청소 명령어의 에러 핸들러, 권한 문제들에 대해서 해결함
     async def clear_message_error(self, interaction: Interaction, error: Exception):
         if isinstance(error, commands.MissingRequiredArgument):
             await interaction.response.send_message("청소할 메시지 개수를 입력해주세요.", ephemeral=True)

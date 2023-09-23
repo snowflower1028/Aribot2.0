@@ -20,10 +20,10 @@ class DefaultCommands(commands.Cog):
 
     @app_commands.command(name="안녕", description='안녕!')
     async def hello_kor(self, interaction: Interaction) -> None:
-        message_content = f"안녕, {interaction.user.display_name}!"
+        message_content = f"안녕, {interaction.user.mention}!"
         if interaction.user.id == 304976992435044352:
-            message_content = f"안녕, {interaction.user.display_name}! 잘 지내고 있어?\n" \
-                              f"지금 한국 시간은 {datetime.now(timezone(timedelta(hours=9))).strftime('%m월 $d일 %H시 %M분')}이야~\n"
+            message_content = f"안녕, {interaction.user.mention}! 잘 지내고 있어?\n" \
+                              f"지금 한국 시간은 `{datetime.now(timezone(timedelta(hours=9))).strftime('%m월 %d일 %H시 %M분')}`이야~\n"
         server_count = sum(1 for i in self.bot.guilds)
         server_time = datetime.now(timezone.utc)
         await interaction.response.send_message(f"{message_content}\n"

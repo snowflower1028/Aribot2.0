@@ -78,12 +78,12 @@ class DefaultCommands(commands.Cog):
 
             @discord.ui.button(label="서버 아바타", style=discord.ButtonStyle.primary)
             async def avatar_button(self, interaction: Interaction, button: discord.ui.Button):
-                self.embed.set_image(url=self.embed_data['avatar_url'])
+                self.embed.set_image(url=self.embed_data['dis_avatar_url'])
                 await interaction.response.edit_message(embed=self.embed, view=self)
 
             @discord.ui.button(label="계정 아바타", style=discord.ButtonStyle.secondary)
             async def display_avatar_button(self, interaction: Interaction, button: discord.ui.Button):
-                self.embed.set_image(url=self.embed_data['dis_avatar_url'])
+                self.embed.set_image(url=self.embed_data['avatar_url'])
                 await interaction.response.edit_message(embed=self.embed, view=self)
 
         try:

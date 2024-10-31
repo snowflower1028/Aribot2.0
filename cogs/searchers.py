@@ -303,6 +303,9 @@ async def translate(interaction: Interaction, message: discord.Message) -> None:
 
             # 에러 핸들러는 translator.py에 있음, 만약 에러가 생기면 return 값의 is_error returns True
             self.view.lang["result"] = translator.translate(message.content, self.view.lang['source'], self.view.lang['target'])
+            print(self.view.lang['source'])
+            print(self.view.lang['target'])
+            print(self.view.lang["result"])
             if not self.view.lang["result"]["is_error"]:
                 await message.reply(embeds=[TranslateEmbed(view.lang)])
                 await interaction.response.defer()

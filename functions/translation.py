@@ -46,9 +46,9 @@ class Translator:
         try:
             temp = self.translate_client.translate(text, source_language=source, target_language=target)
             # 결과가 가끔 decode되지 않던 것은 html 형식이어서 그랬음.
-            return {"translatedText": html.unescape(temp["translatedText"]), "input": html.unescape(temp["input"])}
+            return {"translatedText": html.unescape(temp["translatedText"]), "input": html.unescape(temp["input"]), "is_error": False}
         except Exception as e:
-            return {"translatedText": f"```번역 실패\n{type(e).__name__} - {e}```", 'input': text}
+            return {"translatedText": f"```번역 실패\n{type(e).__name__} - {e}```", 'input': text, "is_error": True}
 
     def detect(self, text: str) -> Dict:
         """
@@ -57,7 +57,3 @@ class Translator:
         :return: Dict[language: str, confidence: float, isReliable: bool, input: str]
         """
         return self.translate_client.detect_language(text)
-
-tr = Translator()
-
-print(tr.translate("아 진짜 짜증나네", "ko", "en"))

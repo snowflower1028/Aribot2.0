@@ -42,25 +42,73 @@ class DefaultCommands(commands.Cog):
     @app_commands.command(name="프로필", description='유저의 프로필을 불러옵니다.')
     @app_commands.describe(member='어떤 유저의 프로필을 보고 싶으신가요?')
     async def show_profile(self, interaction: Interaction, member: Optional[discord.Member] = None) -> None:
+        flags = {"active_developer": "`활성개발자`",
+                 "bot_http_interaction": "`보안연결봇`",
+                 "bug_hunter": "`버그헌터 레벨1`",
+                 "bug_hunter_level_2": "`버그헌터 레벨2`",
+                 "discord_certified_moderator": "`디스코드 인증 관리자`",
+                 "early_supporter": "`초기서포터`",
+                 "early_verified_bot_developer": "`초기인증개발자`",
+                 "hypesquad": "`Hypesquad`",
+                 "hypesquad_balance": "`Balance팀`",
+                 "hypesquad_bravery": "`Bravery팀`",
+                 "hypesquad_brilliance": "`Brilliance팀`",
+                 "partner": "`디스코드 파트너`",
+                 "spammer": "`악성유저`",
+                 "staff": "`디스코드 스태프`",
+                 "system": "`디스코드 시스템`",
+                 "verified_bot": "`인증된 봇`",
+                 }
+        today = discord.utils.utcnow() - timedelta(hours=9)  # 오늘 날짜
+
         class ProfileEmbed(discord.Embed):
-            def __init__(self):
-                super().__init__(title=f"{member.display_name}")
+            def __init__(self, embed_data: dict):
+                super().__init__(title=f"{embed_data['name']}")
+                self.add_field(name=embed_data['glob_id'], value=','.join([flags[key] for key in embed_data['pub_flag'] if key in flags]), inline=False)
+                self.add_field(name="계정생성일", value=f"{embed_data['account_birth']}\n`가입한지 {embed_data['time_from_birth'].days}일 째`", inline=True)
+                self.add_field(name="서버참가일", value=f"{embed_data['guild_joined']}\n`함께한지 {embed_data['time_from_join'].days}일 째`", inline=True)
+                self.set_image(url=embed_data['dis_avatar_url'])
+                self.color = embed_data['color']
+
+        class ProfileView(discord.ui.View):
+            def __init__(self, embed, embed_data):
+                super().__init__()
+                self.embed = embed
+                self.embed_data = embed_data
+
+            @discord.ui.button(label="서버 아바타", style=discord.ButtonStyle.primary)
+            async def avatar_button(self, interaction: Interaction, button: discord.ui.Button):
+                self.embed.set_image(url=self.embed_data['avatar_url'])
+                await interaction.response.edit_message(embed=self.embed, view=self)
+
+            @discord.ui.button(label="계정 아바타", style=discord.ButtonStyle.secondary)
+            async def display_avatar_button(self, interaction: Interaction, button: discord.ui.Button):
+                self.embed.set_image(url=self.embed_data['dis_avatar_url'])
+                await interaction.response.edit_message(embed=self.embed, view=self)
+
         try:
-            embed = discord.Embed(title=member.nick, description='{}'.format(member), color=0x1F75FE)
-            embed.set_image(url=member.avatar)
-            today = discord.utils.utcnow() - timedelta(hours=9)  # 오늘 날짜
+            fetched_user_data = {'account_birth': member.created_at.strftime('%Y-%m-%d %H:%M'),
+                                 'time_from_birth': today - member.created_at,
+                                 'guild_joined': member.joined_at.strftime('%Y-%m-%d %H:%M'),
+                                 'time_from_join': today - member.joined_at,
+                                 'avatar_url': member.avatar,
+                                 'dis_avatar_url': member.display_avatar,
+                                 'name': member.display_name,
+                                 'real_name': member.name,
+                                 'glob_id': member.global_name,
+                                 'pub_flag': [item[0] for item in member.public_flags if item[1] is True],
+                                 'color': discord.Color.random()
+                                 }
+            try:
+                user = await self.bot.fetch_user(member.id)
+                fetched_user_data['color'] = user.accent_color
+            except Exception:
+                pass
 
-            birth_day = member.created_at  # 계정 생성일
-            days_from_create = today - birth_day
-            temp = '{} \n(가입한지 {}일 째)'.format(birth_day.strftime('%Y-%m-%d %H:%M'), days_from_create.days)
-            embed.add_field(name='계정생성', value=temp, inline=True)
+            embed = ProfileEmbed(fetched_user_data)
+            view = ProfileView(embed, fetched_user_data)
+            await interaction.response.send_message(embed=embed, view=view)
 
-            join_day = member.joined_at  # 서버 참여일
-            days_from_join = today - join_day
-            temp = '{} \n(함께한지 {}일 째)'.format(join_day.strftime('%Y-%m-%d %H:%M'), days_from_join.days)
-            embed.add_field(name='{} 참가'.format(interaction.guild.name), value=temp, inline=True)
-
-            await interaction.response.send_message(embed=embed)
             return
         except Exception as e:
             logger.error(f"{type(e).__name__} - {e}")

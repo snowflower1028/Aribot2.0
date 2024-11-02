@@ -58,8 +58,11 @@ class DefaultCommands(commands.Cog):
                  "staff": "`디스코드 스태프`",
                  "system": "`디스코드 시스템`",
                  "verified_bot": "`인증된 봇`",
+                 "booster": "서버 부스터"
                  }
         today = discord.utils.utcnow() - timedelta(hours=9)  # 오늘 날짜
+        if member is None:  # Set the target to interaction executioner when member is empty
+            member = interaction.user
 
         class ProfileEmbed(discord.Embed):
             def __init__(self, embed_data: dict):
@@ -86,6 +89,12 @@ class DefaultCommands(commands.Cog):
                 self.embed.set_image(url=self.embed_data['avatar_url'])
                 await interaction.response.edit_message(embed=self.embed, view=self)
 
+            async def on_timeout(self) -> None:  # 타임 아웃 된 경우 실행됨
+                for child in self.children:  # 모든 버튼에 대해서 다음 실행
+                    child.disabled = True
+                    child.style = discord.ButtonStyle.grey
+                await self.response.edit(view=self)  # 바꾼 내역으로 내용 최신화
+
         try:
             fetched_user_data = {'account_birth': member.created_at.strftime('%Y-%m-%d %H:%M'),
                                  'time_from_birth': today - member.created_at,
@@ -102,6 +111,8 @@ class DefaultCommands(commands.Cog):
             try:
                 user = await self.bot.fetch_user(member.id)
                 fetched_user_data['color'] = user.accent_color
+                if member.premium_since:
+                    fetched_user_data['pub_flag'].append("booster")
             except Exception:
                 pass
 
@@ -394,12 +405,74 @@ class DefaultCommands(commands.Cog):
     @app_commands.checks.bot_has_permissions(send_messages=True, manage_messages=True)
     @app_commands.describe(amount="해당 개수 만큼의 메세지 중 사용자가 보낸 메세지를 삭제합니다.")
     async def clear_message(self, interaction: Interaction, amount: app_commands.Range[int, 1, 100] = 1):
-        await interaction.response.defer(thinking=True)
-        deleted = await interaction.channel.purge(limit=amount,
-                                                  check=lambda m: m.author == interaction.user,
-                                                  before=interaction.created_at,
-                                                  reason=f"{interaction.user}님의 요청으로 {amount}개의 메시지를 삭제합니다.")
-        await interaction.followup.send(f"`{amount}`개의 메세지 중 `{len(deleted)}`개의 {interaction.user.mention}님이 보낸 메시지를 삭제했습니다.", ephemeral=True)
+        class AllMessagePurgeBtn(discord.ui.Button):
+            def __init__(self):
+                super(AllMessagePurgeBtn, self).__init__(label='⚠모든 메세지 삭제⚠', style=discord.ButtonStyle.red)
+
+            async def callback(self, interaction: Interaction):
+                assert self.view is not None
+                view: AdminPurgingView = self.view
+
+                await interaction.response.defer(thinking=True)
+                await interaction.channel.purge(limit=amount,
+                                                before=interaction.created_at,
+                                                reason=f"관리자 {interaction.user}님의 요청으로 {amount}개의 메시지를 삭제합니다.")
+                await interaction.followup.send(f"`{amount}`개의 메세지를 {interaction.user.mention}님의 관리자 권한으로 삭제.", ephemeral=False)
+
+                for child in self.view.children:  # 모든 버튼에 대해서 다음 실행
+                    child.disabled = True
+                    child.style = discord.ButtonStyle.grey
+                await view.response.edit(view=self)  # 바꾼 내역으로 내용 최신화
+
+        class MyMessagePurgeBtn(discord.ui.Button):
+            def __init__(self):
+                super(MyMessagePurgeBtn, self).__init__(label='내 메세지만 삭제', style=discord.ButtonStyle.primary)
+
+            async def callback(self, interaction: Interaction):
+                assert self.view is not None
+                view: AdminPurgingView = self.view
+
+                await interaction.response.defer(thinking=True)
+                deleted = await interaction.channel.purge(limit=amount,
+                                                          check=lambda m: m.author == interaction.user,
+                                                          before=interaction.created_at,
+                                                          reason=f"{interaction.user}님의 요청으로 {amount}개의 메시지를 삭제합니다.")
+                await interaction.followup.send(
+                    f"`{amount}`개의 메세지 중 `{len(deleted)}`개의 {interaction.user.mention}님이 보낸 메시지를 삭제했습니다.", ephemeral=True)
+
+                for child in self.view.children:  # 모든 버튼에 대해서 다음 실행
+                    child.disabled = True
+                    child.style = discord.ButtonStyle.grey
+                await view.response.edit(view=view)  # 바꾼 내역으로 내용 최신화
+
+        class AdminPurgingView(discord.ui.View):
+            def __init__(self):
+                super(AdminPurgingView, self).__init__()
+                self.add_item(MyMessagePurgeBtn())
+                self.add_item(AllMessagePurgeBtn())
+                self.timeout = 60
+                self.response = None
+
+            async def on_timeout(self) -> None:  # 타임 아웃 된 경우 실행됨
+                for child in self.children:  # 모든 버튼에 대해서 다음 실행
+                    child.disabled = True
+                    child.style = discord.ButtonStyle.grey
+                await self.response.edit(view=view)  # 바꾼 내역으로 내용 최신화
+
+        if interaction.permissions.manage_messages:
+            view = AdminPurgingView()
+            await interaction.response.send_message("메세지 관리 권한이 감지되었습니다. 본인이 보내지 않은 메세지도 삭제하겠습니까?", view=view, ephemeral=True)
+            view.response = await interaction.original_response()
+            return
+
+        else:   # 관리자 권한이 없을 경우 자신의 메세지만 지울 수 있음
+            await interaction.response.defer(thinking=True)
+            deleted = await interaction.channel.purge(limit=amount,
+                                                      check=lambda m: m.author == interaction.user,
+                                                      before=interaction.created_at,
+                                                      reason=f"{interaction.user}님의 요청으로 {amount}개의 메시지를 삭제합니다.")
+            await interaction.followup.send(f"`{amount}`개의 메세지 중 `{len(deleted)}`개의 {interaction.user.mention}님이 보낸 메시지를 삭제했습니다.", ephemeral=True)
+            return
 
     @clear_message.error  # 청소 명령어의 에러 핸들러, 권한 문제들에 대해서 해결함
     async def clear_message_error(self, interaction: Interaction, error: Exception):

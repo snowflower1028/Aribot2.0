@@ -277,7 +277,8 @@ class FOWLolCog(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
 
-    @app_commands.command(name="롤전적", description="소환사의 롤 전적을 검색합니다.")
+    @app_commands.command(name="롤", description="소환사의 롤 전적을 검색합니다.")
+    @app_commands.describe(summoner='검색할 소환사 이름과 태그를 입력합니다. 예시: hide on bush#KR1')
     async def lolstats(self, interaction: discord.Interaction, summoner: str):
         await interaction.response.defer()  # 응답 지연 처리
         url = f"https://www.fow.lol/find/kr/{summoner.replace('#', '-')}"

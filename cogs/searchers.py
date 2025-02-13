@@ -98,38 +98,6 @@ class SearchCommands(commands.Cog):
             await interaction.response.send_message(embed=embed)
             return
 
-    @app_commands.command(name='롤', description='소환사의 롤 전적을 가져옵니다.')
-    async def lol_search(self, interaction: Interaction, *, name: str) -> None:
-        tier_colour = {
-            "Unranked": 0xFFFFFF,
-            "Iron": 0x7D7D7D,
-            "Bronze": 0x805C4E,
-            "Silver": 0x5F6E71,
-            "Gold": 0xBFA96D,
-            "Platinum": 0x87C2BC,
-            "Diamond": 0xA9F0EF,
-            "Master": 0xC188D5,
-            "Grandmaster": 0xEC5D63,
-            "Challenger": 0xFFFF00
-        }  # 임베드 색 지정하려고 넣은 딕셔너리
-
-        # 파싱 위한 bs 설정
-        hdr = {'Accept-Language': 'ko_KR,en;q=0.8', 'User-Agent': 'Mozilla/5.0'}
-        url = 'http://fow.kr/find/' + name
-        req = requests.get(url, headers=hdr)
-        html = req.text
-        soup = BeautifulSoup(html, 'html.parser')
-
-        try:
-            output = {"name": soup.find("span", class_="username").get_text}  # 받아온 데이터 담을 곳
-        except Exception as e:
-            logger.warning(f"롤 전적 데이터 Fow.kr 접속 실패{type(e).__name__} - {e}")
-            await interaction.response.send_message("Fow.kr 접속에 실패하여 데이터를 받아오지 못했어요..")
-            return
-
-        temp = soup.find("div", class_="table_summary").find_all("br")
-        print(temp)
-
     @app_commands.command(name='번역', description='입력한 문장을 번역합니다.')
     async def translate(self, interaction: Interaction, *, text: str) -> None:
         """

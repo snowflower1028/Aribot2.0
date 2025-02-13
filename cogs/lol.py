@@ -261,8 +261,8 @@ def create_fow_button(data: dict) -> discord.ui.View:
     fullname = data.get("fullname", "N/A")
     if fullname != "N/A":
         # '#' 문자를 '-'로 변환하여 URL 생성
-        search_url_fow = f"https://www.fow.lol/find/kr/{fullname.replace('#', '-')}"
-        search_url_opgg = f"https://www.op.gg/summoners/kr/{fullname.replace('#', '-')}"
+        search_url_fow = f"https://www.fow.lol/find/kr/{fullname.replace('#', '-').replace(' ', '%20')}"
+        search_url_opgg = f"https://www.op.gg/summoners/kr/{fullname.replace('#', '-').replace(' ', '%20')}"
     else:
         search_url_fow = "https://www.fow.lol"
         search_url_opgg = f"https://www.op.gg"

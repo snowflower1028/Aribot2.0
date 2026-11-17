@@ -11,7 +11,7 @@ from discord.ext import commands
 
 # 얘는 뭔가요? 번역기가 들어있는 폴더를 가리킵니다.
 sys.path.append(os.path.dirname(os.path.abspath(os.path.dirname(__file__))))
-GOOGLE_API_KEY = '***REMOVED***' # os.environ['GOOGLE_API_KEY']
+GOOGLE_API_KEY = os.environ['GOOGLE_API_KEY']
 TEST_GUILD = discord.Object(667808218910556161)
 
 # 로거 설정

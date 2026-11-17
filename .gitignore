@@ -3,3 +3,5 @@
 coronadata.csv
 tempoarywork.py
 token
+.env
+data/*.json
